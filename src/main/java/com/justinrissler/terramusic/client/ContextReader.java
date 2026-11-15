@@ -20,6 +20,11 @@ public final class ContextReader {
     private final BossDetector bosses = new BossDetector();
     private WorldClient lastWorld;
 
+    /** The local player swung at an entity (used for the dragon "fighting" check). */
+    public void onPlayerAttack(net.minecraft.entity.Entity target, long worldTime) {
+        bosses.onPlayerAttack(target, worldTime);
+    }
+
     public GameContext read(Minecraft mc) {
         WorldClient world = mc.world;
         EntityPlayer player = mc.player;

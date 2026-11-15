@@ -9,6 +9,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.SoundCategory;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.sound.PlaySoundEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -43,6 +44,16 @@ public final class ClientEvents {
             event.setResultSound(null);
         } else if (category == SoundCategory.RECORDS) {
             records.add(sound);
+        }
+    }
+
+    /** Fires on the client when the local player swings at something (and on the server; ignored there). */
+    @SubscribeEvent
+    public void onAttack(AttackEntityEvent event) {
+        EntityPlayer attacker = event.getEntityPlayer();
+        Minecraft mc = Minecraft.getMinecraft();
+        if (attacker != null && attacker.world.isRemote && attacker == mc.player && mc.world != null) {
+            contextReader.onPlayerAttack(event.getTarget(), mc.world.getTotalWorldTime());
         }
     }
 

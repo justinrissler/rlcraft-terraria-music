@@ -24,9 +24,9 @@ import java.util.Map;
  *
  * <ol>
  *   <li>The closest mapped boss mob within range ({@link BossTable}). Tamed mobs and dead bodies never
- *   count. Dragons only count while awake and fighting: you hit it recently, it's breathing fire nearby,
- *   or you got hurt with it close by. Once engaged it stays engaged for a while, so music doesn't drop out
- *   mid-fight when it flies off for a moment.</li>
+ *   count. Dragons only count while awake and fighting: you swung at it recently, it's taking damage
+ *   close to you, or it's breathing fire while it can see you. Once engaged it stays engaged for a while,
+ *   so music doesn't drop out mid-fight when it flies off for a moment.</li>
  *   <li>Otherwise, any vanilla-style boss bar on screen (Lycanites bosses and rares, Wither, Ender Dragon,
  *   other mods' bosses) plays the Boss 1 fallback, unless its name matches an exclude.</li>
  * </ol>
@@ -49,6 +49,8 @@ public final class BossDetector {
     }
 
     private final Map<Integer, Long> engagedUntil = new HashMap<>();
+    private int lastAttackedId = -1;
+    private long lastAttackTime;
     private final Map<Class<?>, Method[]> dragonMethods = new HashMap<>();
     private Field bossInfoMap;
     private boolean bossInfoMapFailed;
@@ -109,17 +111,28 @@ public final class BossDetector {
         return null;
     }
 
+    /**
+     * Records that the player swung at an entity. Fed from Forge's AttackEntityEvent, which fires on the
+     * client; vanilla's "last attacked entity" is only set where damage is applied (the server).
+     */
+    public void onPlayerAttack(Entity target, long worldTime) {
+        lastAttackedId = target.getEntityId();
+        lastAttackTime = worldTime;
+    }
+
     private boolean isEngaged(Entity dragon, EntityPlayer player, double dist2, long now) {
         Method[] m = dragonMethods(dragon.getClass());
         if (call(m[0], dragon)) { // sleeping
             engagedUntil.remove(dragon.getEntityId());
             return false;
         }
-        boolean hitRecently = player.getLastAttackedEntity() == dragon
-                && player.ticksExisted - player.getLastAttackedEntityTime() < RECENT_HIT_TICKS;
-        boolean breathingNearby = dist2 < 48 * 48 && call(m[1], dragon);
-        boolean hurtNearby = dist2 < 24 * 24 && player.hurtTime > 0;
-        if (hitRecently || breathingNearby || hurtNearby) {
+        // You swung at it recently
+        boolean hitRecently = lastAttackedId == dragon.getEntityId() && now - lastAttackTime < RECENT_HIT_TICKS;
+        // It's taking damage close to you (your arrows, your wolves, ...)
+        boolean hurtNearby = dist2 < 32 * 32 && ((EntityLivingBase) dragon).hurtTime > 0;
+        // It's breathing fire while it can see you
+        boolean breathingAtYou = dist2 < 48 * 48 && call(m[1], dragon) && player.canEntityBeSeen(dragon);
+        if (hitRecently || hurtNearby || breathingAtYou) {
             engagedUntil.put(dragon.getEntityId(), now + ENGAGED_TICKS);
             return true;
         }

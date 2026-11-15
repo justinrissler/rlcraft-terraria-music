@@ -32,7 +32,10 @@ tasks.register('deployToInstance', Copy) {
         // Remove only older copies of this mod; never touch other mods.
         modsDir.get().listFiles()?.findAll { it.isFile() && it.name ==~ /terramusic-.*\.jar/ }?.each {
             logger.lifecycle("Removing old ${it.name}")
-            it.delete()
+            if (!it.delete()) {
+                // Two copies would make Forge refuse to start, so stop before copying the new one
+                throw new GradleException("Couldn't remove ${it.name} (is the game still running?). Close it and deploy again.")
+            }
         }
     }
 

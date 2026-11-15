@@ -158,7 +158,7 @@ Menu: Title Screen / Alternate Title.
 
 ### Boss mapping
 
-Dragons only count while awake and fighting: you hit it in the last 30 s, it's breathing fire within 48 blocks, or you got hurt within 24 blocks of it. That then holds for 20 s. Tamed mobs and Ice and Fire's dead dragon bodies never count. Blights, Champions and Infernal Mobs never count, since they don't use vanilla boss bars. Lycanites rare variants (e.g. Lunar Grue) do show boss bars, so they get the Boss 1 fallback (`Settings.bossBarFallback`, with a name-exclude list). Boss music plays anywhere, underground included. `/terramusic nearby` lists mob IDs within 48 blocks for adding more bosses.
+Dragons only count while awake and fighting: you swung at it in the last 30 s (Forge's client-side attack event), it's taking damage within 32 blocks, or it's breathing fire within 48 blocks while it can see you. That then holds for 20 s. (0.4.1 fix: 0.4.0 used vanilla's last-attacked record, which the client never fills in, and a "you got hurt nearby" sign that fired from unrelated damage.) Tamed mobs and Ice and Fire's dead dragon bodies never count. Blights, Champions and Infernal Mobs never count, since they don't use vanilla boss bars. Lycanites rare variants (e.g. Lunar Grue) do show boss bars, so they get the Boss 1 fallback (`Settings.bossBarFallback`, with a name-exclude list). Boss music plays anywhere, underground included. `/terramusic nearby` lists mob IDs within 48 blocks for adding more bosses.
 
 | Entity | Track |
 |---|---|
