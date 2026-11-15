@@ -27,6 +27,30 @@ This builds the mod and copies the jar into `<instance_dir>/mods`, replacing any
 
 Music files are read from `<instance>/music/`.
 
+## Configuring
+
+`config/terramusic/terramusic.json` is written with the defaults on first launch. Saving it reloads it in game within a couple of seconds, and `/terramusic reload` also works. Problems such as a misspelled slot name or broken JSON are shown in chat. A broken file keeps the previous settings.
+
+- **Merging:** maps (`slots`, `biomeGroups`, `bosses`, `mobEvents`, `lycanitesDungeons`) merge with the defaults key by key. Add or change only what you want.
+- **Turning things off:** set a value to `""` to turn an entry off, or `[]` to silence a slot.
+- **Lists replace:** lists (`structures`, `bossBarExcludes`) replace the defaults when present.
+- **Reference copy:** `terramusic.defaults.json` is rewritten every launch with the current defaults.
+
+| Section | What it holds |
+|---|---|
+| `general` | Crossfade time, volume, focus pause, altitude bands, boss ranges, feature switches |
+| `slots` | Slot → track keys. Keys are the file name without the album prefix, track number and `.ogg`, e.g. `overworld_day`. `/terramusic slots` lists them. |
+| `biomeGroups` | Biome ID or `modid:*` → `evil`, `eerie`, `snow`, `desert`, `jungle`, `mushroom`, `ocean`, `default`. Biomes not listed use their Forge tags. `biome-groups.txt` shows where every biome landed. |
+| `bosses` | Mob ID → boss slot. `entity-ids.txt` and `/terramusic nearby` list mob IDs. |
+| `bossBarExcludes` | Boss bar names that never trigger the Boss 1 fallback |
+| `mobEvents`, `mobEventFallback` | Lycanites mob event → slot |
+| `lycanitesDungeons` | Lycanites dungeon theme → slot |
+| `structures` | Recurrent Complex structure name rules, checked in order (singleplayer) |
+
+## Commands
+
+`/terramusic force <slot>|off`, `fade [seconds]`, `skip`, `status`, `slots`, `nearby`, `reload`. F3 shows what's playing and why.
+
 ## Credits
 
 - Build setup from [CleanroomMC/TemplateDevEnv](https://github.com/CleanroomMC/TemplateDevEnv) (MIT, see `licenses/`).

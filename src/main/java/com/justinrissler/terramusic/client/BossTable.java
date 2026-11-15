@@ -9,13 +9,18 @@ import java.util.Set;
 /**
  * Entity ID → boss slot (the boss table in PLAN.md). IDs verified against each mod's registration code;
  * {@link com.justinrissler.terramusic.StartupChecks} also checks them against the game's registry at
- * startup. Moves to the JSON config in phase 6.
+ * startup. The active tables come from the JSON config ({@code bosses}, {@code bossBarExcludes}); these
+ * are the defaults.
  */
 public final class BossTable {
 
-    public static final Map<String, String> BOSSES;
+    public static final Map<String, String> DEFAULT_BOSSES;
+    public static final Set<String> DEFAULT_BOSS_BAR_EXCLUDES;
+
+    /** Active entity ID → boss slot (from the config). */
+    public static volatile Map<String, String> BOSSES;
     /** Boss bars whose name contains any of these (case-insensitive) don't trigger the Boss 1 fallback. */
-    public static final Set<String> BOSS_BAR_EXCLUDES;
+    public static volatile Set<String> BOSS_BAR_EXCLUDES;
 
     static {
         Map<String, String> m = new LinkedHashMap<>();
@@ -35,11 +40,13 @@ public final class BossTable {
         // Extra bosses (round 1, Q9): proposed, adjust after seeing them in game
         m.put("srparasites:sim_dragone", "boss_mechdusa");
         m.put("iceandfire:myrmex_queen", "boss_queen_slime");
-        BOSSES = Collections.unmodifiableMap(m);
+        DEFAULT_BOSSES = Collections.unmodifiableMap(m);
+        BOSSES = DEFAULT_BOSSES;
 
         Set<String> excludes = new HashSet<>();
         excludes.add("blight");
-        BOSS_BAR_EXCLUDES = Collections.unmodifiableSet(excludes);
+        DEFAULT_BOSS_BAR_EXCLUDES = Collections.unmodifiableSet(excludes);
+        BOSS_BAR_EXCLUDES = DEFAULT_BOSS_BAR_EXCLUDES;
     }
 
     private BossTable() {

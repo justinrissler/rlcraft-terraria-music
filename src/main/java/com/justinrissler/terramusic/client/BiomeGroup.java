@@ -6,36 +6,62 @@ import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.common.BiomeDictionary.Type;
 
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /** Terraria-style biome families that pick the music. */
 public enum BiomeGroup {
     EVIL, EERIE, SNOW, DESERT, JUNGLE, MUSHROOM, OCEAN, DEFAULT;
 
-    /** Registry-name overrides, checked before the Forge biome tags. Moves to the JSON config in phase 6. */
-    static final Map<String, BiomeGroup> OVERRIDES;
+    /**
+     * Default biome overrides, checked before the Forge biome tags. Keys are biome IDs, or
+     * {@code namespace:*} for every biome from a mod.
+     */
+    public static final Map<String, BiomeGroup> DEFAULT_OVERRIDES;
+
+    /** Active overrides (from the config {@code biomeGroups}). */
+    private static volatile Map<String, BiomeGroup> overrides;
 
     static {
-        Map<String, BiomeGroup> m = new HashMap<>();
+        Map<String, BiomeGroup> m = new LinkedHashMap<>();
+        m.put("defiledlands:*", EVIL);
         m.put("srparasites:biome_parasite", EVIL);
         m.put("iceandfire:glacier", SNOW);
-        OVERRIDES = Collections.unmodifiableMap(m);
+        DEFAULT_OVERRIDES = Collections.unmodifiableMap(m);
+        overrides = DEFAULT_OVERRIDES;
     }
 
     public static Map<String, BiomeGroup> overrides() {
-        return OVERRIDES;
+        return overrides;
+    }
+
+    public static void setOverrides(Map<String, BiomeGroup> map) {
+        overrides = Collections.unmodifiableMap(new LinkedHashMap<>(map));
+    }
+
+    /** Parses a group name from the config ("evil", "Snow", ...), or null if unknown. */
+    public static BiomeGroup parse(String name) {
+        if (name == null) {
+            return null;
+        }
+        try {
+            return valueOf(name.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     public static BiomeGroup of(Biome biome) {
         ResourceLocation id = biome.getRegistryName();
         if (id != null) {
-            BiomeGroup override = OVERRIDES.get(id.toString());
+            Map<String, BiomeGroup> o = overrides;
+            BiomeGroup override = o.get(id.toString());
+            if (override == null) {
+                override = o.get(id.getNamespace() + ":*");
+            }
             if (override != null) {
                 return override;
-            }
-            if ("defiledlands".equals(id.getNamespace())) {
-                return EVIL;
             }
         }
         // Forge's "spooky" tag: vanilla's Dark Forest, plus any mod biome tagged that way

@@ -1,6 +1,6 @@
 package com.justinrissler.terramusic;
 
-/** Tunables. Phase 6 moves these into the JSON config; for now they're constants. */
+/** Tunables. Set from the {@code general} section of the JSON config; these are the defaults. */
 public final class Settings {
 
     /** Seconds for a full crossfade between two tracks. Adjustable in game with /terramusic fade. */
@@ -40,6 +40,15 @@ public final class Settings {
      * variants (e.g. Lunar Grue). Blights and Champions don't use boss bars, so they never trigger it.
      */
     public static boolean bossBarFallback = true;
+
+    /** Play blood moon music (Bloodmoon mod). */
+    public static boolean bloodMoonMusic = true;
+    /** Play invasion music for Lycanites mob events. */
+    public static boolean mobEventMusic = true;
+    /** Detect structures, special caves and towns. */
+    public static boolean structureMusic = true;
+    /** Singleplayer: read Recurrent Complex structure names. */
+    public static boolean recurrentComplex = true;
 
     /** How often the music slot is re-evaluated, in client ticks. */
     public static int resolveIntervalTicks = 10;

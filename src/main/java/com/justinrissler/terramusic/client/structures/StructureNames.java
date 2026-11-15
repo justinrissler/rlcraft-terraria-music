@@ -8,24 +8,37 @@ import java.util.Locale;
 /**
  * Recurrent Complex structure name → slot, by name pattern (checked in order, first match wins). Built from
  * RLCraft's {@code structures/active} list. {@link #TOWN} is a marker resolved to Town Day / Town Night.
- * Unmatched names (loot rooms, decorations, trees, ...) don't affect the music. Moves to the JSON config
- * in phase 6.
+ * Unmatched names (loot rooms, decorations, trees, ...) don't affect the music. The active list comes from
+ * the JSON config ({@code structures}); these are the defaults.
  */
 public final class StructureNames {
 
     public static final String TOWN = "town";
 
-    private static final class Rule {
-        final String contains;
-        final String slot;
+    /** "If the structure name contains this, play this slot" (an empty slot means "ignore it"). */
+    public static final class Rule {
+        public String contains;
+        public String slot;
 
-        Rule(String contains, String slot) {
-            this.contains = contains.toLowerCase(Locale.ROOT);
-            this.slot = slot;
+        public Rule() {
+        }
+
+        public Rule(String contains, String slot) {
+            this.contains = contains;
+            this.slot = slot == null ? "" : slot;
         }
     }
 
-    private static final List<Rule> RULES;
+    public static final List<Rule> DEFAULT_RULES;
+    private static volatile List<Rule> rules;
+
+    public static List<Rule> rules() {
+        return rules;
+    }
+
+    public static void setRules(List<Rule> list) {
+        rules = Collections.unmodifiableList(new ArrayList<>(list));
+    }
 
     static {
         List<Rule> r = new ArrayList<>();
@@ -75,7 +88,8 @@ public final class StructureNames {
         r.add(new Rule("RLCraft_Decent", "dungeon"));
         r.add(new Rule("RLCraft_Good", "dungeon"));
         r.add(new Rule("RLCraft_Great", "dungeon"));
-        RULES = Collections.unmodifiableList(r);
+        DEFAULT_RULES = Collections.unmodifiableList(r);
+        rules = DEFAULT_RULES;
     }
 
     /** Slot for a structure name, {@link #TOWN}, or null if it doesn't affect the music. */
@@ -84,9 +98,10 @@ public final class StructureNames {
             return null;
         }
         String lower = structureName.toLowerCase(Locale.ROOT);
-        for (Rule rule : RULES) {
-            if (lower.contains(rule.contains)) {
-                return rule.slot;
+        for (Rule rule : rules) {
+            if (rule.contains != null && !rule.contains.isEmpty()
+                    && lower.contains(rule.contains.toLowerCase(Locale.ROOT))) {
+                return rule.slot == null || rule.slot.isEmpty() ? null : rule.slot;
             }
         }
         return null;

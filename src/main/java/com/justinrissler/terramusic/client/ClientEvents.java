@@ -1,6 +1,9 @@
 package com.justinrissler.terramusic.client;
 
 import com.justinrissler.terramusic.Settings;
+import com.justinrissler.terramusic.TerraMusic;
+import net.minecraft.util.text.TextComponentString;
+import net.minecraft.util.text.TextFormatting;
 import com.justinrissler.terramusic.audio.MusicEngine;
 import com.justinrissler.terramusic.audio.VoiceInfo;
 import net.minecraft.client.Minecraft;
@@ -71,9 +74,25 @@ public final class ClientEvents {
         engine.setVolume(jukeboxNearby ? 0f : volume);
         engine.setPaused(Settings.pauseWhenUnfocused && !Display.isActive());
 
+        if (ticks % 40 == 0 && TerraMusic.config != null && TerraMusic.config.changedOnDisk()) {
+            reloadEditedConfig(mc);
+        }
         if (ticks++ % Math.max(1, Settings.resolveIntervalTicks) == 0) {
             context = contextReader.read(mc);
             engine.setActiveSlot(SlotResolver.resolve(context));
+        }
+    }
+
+    /** The config file was saved: reload it and say so in chat (with any problems). */
+    private void reloadEditedConfig(Minecraft mc) {
+        List<String> problems = TerraMusic.reloadAll();
+        if (mc.player != null) {
+            mc.player.sendMessage(new TextComponentString(TextFormatting.GOLD + "[Terra Music] "
+                    + TextFormatting.RESET + "config reloaded"
+                    + (problems.isEmpty() ? "" : " with " + problems.size() + " problem(s):")));
+            for (String p : problems) {
+                mc.player.sendMessage(new TextComponentString(TextFormatting.RED + "  " + p));
+            }
         }
     }
 

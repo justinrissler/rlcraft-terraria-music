@@ -4,7 +4,7 @@ import com.justinrissler.terramusic.audio.JavaSoundSink;
 import com.justinrissler.terramusic.audio.MusicEngine;
 import com.justinrissler.terramusic.client.ClientEvents;
 import com.justinrissler.terramusic.client.TerraMusicCommand;
-import com.justinrissler.terramusic.tracks.DefaultSlots;
+import com.justinrissler.terramusic.config.ConfigManager;
 import com.justinrissler.terramusic.tracks.SlotTable;
 import com.justinrissler.terramusic.tracks.TrackCatalog;
 import net.minecraft.client.Minecraft;
@@ -18,6 +18,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.File;
+import java.util.List;
 import java.util.Random;
 
 /**
@@ -44,6 +45,7 @@ public class TerraMusic {
     public static File configDir;
     public static TrackCatalog catalog = TrackCatalog.empty();
     public static MusicEngine engine;
+    public static ConfigManager config;
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
@@ -51,9 +53,9 @@ public class TerraMusic {
         File gameDir = configDir.getParentFile();
         musicFolder = new File(gameDir, "music");
 
+        config = new ConfigManager(configDir, LOGGER);
         engine = new MusicEngine(new JavaSoundSink(), LOGGER, new Random());
-        engine.setFadeSeconds(Settings.fadeSeconds);
-        reloadTracks();
+        reloadAll();
         LOGGER.info("{} {} loaded; found {} .ogg tracks in {}", Tags.MOD_NAME, Tags.VERSION, catalog.size(), musicFolder.getAbsolutePath());
 
         MinecraftForge.EVENT_BUS.register(new ClientEvents(engine));
@@ -75,9 +77,16 @@ public class TerraMusic {
         StartupChecks.run(configDir);
     }
 
-    /** Rescans the music folder and rebuilds the slot playlists. */
-    public static void reloadTracks() {
+    /**
+     * Reloads the config file and rescans the music folder, then rebuilds the slot playlists.
+     *
+     * @return config problems to show the player (empty if none)
+     */
+    public static List<String> reloadAll() {
+        List<String> problems = config.load();
+        engine.setFadeSeconds(Settings.fadeSeconds);
         catalog = TrackCatalog.scan(musicFolder, LOGGER);
-        engine.setSlots(SlotTable.build(DefaultSlots.SLOTS, catalog, LOGGER));
+        engine.setSlots(SlotTable.build(ConfigManager.playableSlots(config.active()), catalog, LOGGER));
+        return problems;
     }
 }

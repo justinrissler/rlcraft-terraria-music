@@ -2,6 +2,10 @@ package com.justinrissler.terramusic.client.structures;
 
 import com.justinrissler.terramusic.client.SlotResolver;
 
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
+
 /**
  * Turns a {@link ScanResult} into a structure slot (or {@link StructureNames#TOWN}). Pure, for testing.
  * Thresholds are in sampled blocks (about 1 in 8 blocks is sampled).
@@ -35,20 +39,40 @@ public final class StructureClassifier {
         }
     }
 
+    /** Default Lycanites dungeon theme → slot. */
+    public static final Map<ScanResult.Theme, String> DEFAULT_THEME_SLOTS;
+    /** Active theme → slot (from the config {@code lycanitesDungeons}); an empty slot means no music. */
+    private static volatile Map<ScanResult.Theme, String> themeSlots;
+
+    static {
+        Map<ScanResult.Theme, String> m = new EnumMap<>(ScanResult.Theme.class);
+        m.put(ScanResult.Theme.ABERRANT, "aberrant");  // Aberrant Station
+        m.put(ScanResult.Theme.LUSH, "lihzahrd");      // Lush Tomb
+        m.put(ScanResult.Theme.SHADOW, "eerie");       // Shadow Labyrinth
+        m.put(ScanResult.Theme.ASHEN, "eerie");        // Ashen Mausoleum
+        m.put(ScanResult.Theme.DEMONIC, "dungeon");    // Demonic Temple
+        m.put(ScanResult.Theme.DESERT, "dungeon");     // Desert Crypts
+        m.put(ScanResult.Theme.STREAM, "dungeon");     // Stream Shrine
+        DEFAULT_THEME_SLOTS = Collections.unmodifiableMap(m);
+        themeSlots = DEFAULT_THEME_SLOTS;
+    }
+
+    public static Map<ScanResult.Theme, String> themeSlots() {
+        return themeSlots;
+    }
+
+    public static void setThemeSlots(Map<ScanResult.Theme, String> map) {
+        Map<ScanResult.Theme, String> m = new EnumMap<>(ScanResult.Theme.class);
+        m.putAll(map);
+        themeSlots = Collections.unmodifiableMap(m);
+    }
+
     public static Match classify(ScanResult r, int dimension, boolean underground) {
         ScanResult.Theme theme = r.strongestTheme();
         if (theme != null && r.theme(theme) >= THEME_MIN) {
-            String name = "Lycanites " + theme.name().toLowerCase() + " dungeon";
-            switch (theme) {
-                case ABERRANT:
-                    return new Match("aberrant", name, true);
-                case LUSH:
-                    return new Match("lihzahrd", name, true);
-                case SHADOW: // Shadow Labyrinth
-                case ASHEN:  // Ashen Mausoleum
-                    return new Match("eerie", name, true);
-                default:
-                    return new Match("dungeon", name, true);
+            String slot = themeSlots.get(theme);
+            if (slot != null && !slot.isEmpty()) {
+                return new Match(slot, "Lycanites " + theme.name().toLowerCase() + " dungeon", true);
             }
         }
         if (dimension == SlotResolver.END && r.endCityBlocks >= END_CITY_MIN) {

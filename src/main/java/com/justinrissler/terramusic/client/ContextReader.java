@@ -1,5 +1,6 @@
 package com.justinrissler.terramusic.client;
 
+import com.justinrissler.terramusic.Settings;
 import com.justinrissler.terramusic.client.structures.RecComplexReader;
 import com.justinrissler.terramusic.client.structures.ScanResult;
 import com.justinrissler.terramusic.client.structures.StructureClassifier;
@@ -84,8 +85,8 @@ public final class ContextReader {
             }
         }
 
-        c.bloodMoon = BloodmoonCompat.isBloodMoon();
-        c.mobEvent = LycanitesCompat.currentEvent(world);
+        c.bloodMoon = Settings.bloodMoonMusic && BloodmoonCompat.isBloodMoon();
+        c.mobEvent = Settings.mobEventMusic ? LycanitesCompat.currentEvent(world) : null;
         BossDetector.Result boss = bosses.detect(mc);
         if (boss != null) {
             c.bossSlot = boss.slot;
@@ -93,15 +94,20 @@ public final class ContextReader {
         }
 
         // Structures: scan every other read (~1 s), since it samples a few thousand blocks
-        if (reads++ % 2 == 0) {
+        if (!Settings.structureMusic) {
+            structures.reset();
+        } else if (reads++ % 2 == 0) {
             ScanResult scan = scanner.scan(world, feet);
-            recComplex.request(mc, c.dimension, feet);
+            if (Settings.recurrentComplex) {
+                recComplex.request(mc, c.dimension, feet);
+            }
             StructureClassifier.Match match = StructureClassifier.classify(scan, c.dimension, c.underground);
             ScanResult.Theme theme = scan.strongestTheme();
             boolean structureBlocks = scan.dungeonBlocks >= 4 || scan.netherBricks >= 8 || scan.endCityBlocks >= 6
                     || (theme != null && scan.theme(theme) >= 4);
-            structures.update(c.dimension, feet.getX(), feet.getY(), feet.getZ(), recComplex.latest(), match,
-                    structureBlocks);
+            structures.update(c.dimension, feet.getX(), feet.getY(), feet.getZ(),
+                    Settings.recurrentComplex ? recComplex.latest() : java.util.Collections.<String>emptyList(),
+                    match, structureBlocks);
         }
         c.structureSlot = structures.current();
         c.structureReason = structures.currentReason();

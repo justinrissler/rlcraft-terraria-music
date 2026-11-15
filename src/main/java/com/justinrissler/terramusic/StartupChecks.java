@@ -38,6 +38,9 @@ public final class StartupChecks {
         }
 
         for (Map.Entry<String, BiomeGroup> e : BiomeGroup.overrides().entrySet()) {
+            if (e.getKey().endsWith(":*")) {
+                continue; // whole-mod wildcard
+            }
             if (!ForgeRegistries.BIOMES.containsKey(new ResourceLocation(e.getKey()))) {
                 TerraMusic.LOGGER.warn("Biome override: biome '{}' doesn't exist in this game", e.getKey());
             }

@@ -216,8 +216,14 @@ Events play on the overworld surface only, like Terraria's invasions, and take p
 
 ## Config
 
-- `config/terramusic/terramusic.json` holds slots → track lists, the priority order, biome → slot (by biome ID or Forge tag), entity → slot, block signatures, fade times, volume and detection ranges. It reloads in game with `/terramusic reload`.
-- The RLCraft defaults ship in the jar. Track files stay in the instance `music/` folder.
+Built in 0.6.0. See the README's Configuring section for the full layout.
+
+- **The file:** `config/terramusic/terramusic.json` has the sections `general` (tuning numbers and feature switches), `slots`, `biomeGroups` (biome ID or `modid:*`), `bosses`, `bossBarExcludes`, `mobEvents` + `mobEventFallback`, `lycanitesDungeons` and `structures`.
+- **First launch:** writes the file with the defaults. `terramusic.defaults.json` is rewritten every launch as a reference.
+- **Merging:** maps merge with the defaults key by key, so updates can add entries without overwriting your edits. `""` / `[]` turns an entry off. Lists replace the defaults.
+- **Live reload:** saving the file reloads it in game within ~2 s, and `/terramusic reload` also works. Problems (unknown slot, group or theme names, broken JSON) are shown in chat and the log, and a broken file keeps the previous settings.
+- **Not in the config:** the priority order and detection thresholds stay in code. They're tuned rules rather than preferences.
+- **Track files** stay in the instance `music/` folder.
 
 ## Debugging tools
 
@@ -238,7 +244,7 @@ Events play on the overworld surface only, like Terraria's invasions, and take p
 3. **Core rules.** Day/night, underground, rain/storm/snow, biome map with underground variants, Nether and End, altitude. ✅ Built in 0.3.0, with unit tests for the rules and underground cases. Verified in game 2026-11-15, except the Nether and End.
 4. **Events and bosses.** Blood moon, Lycanites events, boss bars plus the mob map, the dragon fighting check. ✅ Built in 0.4.0–0.4.2, with unit tests. Verified in game 2026-11-15; startup check confirmed all 15 boss IDs exist. Known: parts of a floating dungeon tower (ledges, near the bottom) play Aether until phase 5's structure detection, which outranks altitude, puts Dungeon music there.
 5. **Structures.** Spawner and block signature scanner, Lycanites themes, gem and spider caves, generic dungeons (including Battle Towers: Dungeon music inside, Golem only once you reach him), towns, the singleplayer Recurrent Complex reader. 🔶 Built in 0.5.0, with unit tests for names, classification, debounce, remembered dungeons and priorities. In-game test still to do.
-6. **Config and polish.** JSON config with reload, commands, performance pass.
+6. **Config and polish.** JSON config with reload, commands, performance pass. 🔶 Config built in 0.6.0 with unit tests (merge, validation, broken files). In-game check and performance pass still to do.
 7. **Playtest.** Go through the scenario checklist below, then tune.
 
 ## Playtest checklist
@@ -283,6 +289,7 @@ Events play on the overworld surface only, like Terraria's invasions, and take p
 ## Decision log
 
 - 2026-11-15: Write a new mod instead of forking Musify or MusicEvents (see Background research).
+- 2026-11-15: Phase 6 config built (0.6.0). Maps merge key by key so updates keep user edits. Defiled Lands moved from a hard-coded rule to the `defiledlands:*` biome override. Feature switches added for blood moon, mob events, structures and Recurrent Complex.
 - 2026-11-15: 0.5.1 after phase 5 testing:
   - Dungeons need 3+ spawners, so the little one-spawner cobblestone rooms are ignored, and dungeons now rank above spider caves.
   - Spider caves need dense webs, and mineshafts (rails/fences/planks) are excluded.

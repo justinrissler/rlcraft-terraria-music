@@ -98,7 +98,8 @@ public final class TerraMusicCommand extends CommandBase {
                 }
                 Settings.fadeSeconds = seconds;
                 engine.setFadeSeconds(seconds);
-                send(sender, String.format("Crossfade time set to %.1f s (until restart).", seconds));
+                send(sender, String.format("Crossfade time set to %.1f s for now. To keep it, set general.fadeSeconds"
+                        + " in config/terramusic/terramusic.json.", seconds));
                 break;
             case "skip":
                 engine.skip();
@@ -143,10 +144,15 @@ public final class TerraMusicCommand extends CommandBase {
                 }
                 break;
             }
-            case "reload":
-                TerraMusic.reloadTracks();
-                send(sender, "Reloaded: " + TerraMusic.catalog.size() + " tracks, " + engine.getSlots().all().size() + " slots.");
+            case "reload": {
+                List<String> problems = TerraMusic.reloadAll();
+                send(sender, "Reloaded config and music: " + TerraMusic.catalog.size() + " tracks, "
+                        + engine.getSlots().all().size() + " slots.");
+                for (String p : problems) {
+                    send(sender, TextFormatting.RED + p);
+                }
                 break;
+            }
             default:
                 throw new WrongUsageException(getUsage(sender));
         }
