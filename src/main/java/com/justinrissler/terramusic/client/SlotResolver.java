@@ -89,6 +89,8 @@ public final class SlotResolver {
         switch (c.group) {
             case EVIL:
                 return "evil";
+            case EERIE:
+                return "eerie";
             case SNOW:
                 return "ice";
             default:

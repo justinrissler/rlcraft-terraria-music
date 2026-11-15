@@ -39,6 +39,23 @@ class StructuresTest {
         assertNull(StructureNames.slotFor("Tree_Oak_TheMushroomOak_v3"));
         assertNull(StructureNames.slotFor("RLCraft_End_Decoration_1"));
         assertNull(StructureNames.slotFor("HobbitHole"));
+        assertEquals("eerie", StructureNames.slotFor("P_SpookyHouse"));
+        assertEquals("eerie", StructureNames.slotFor("P_CultIsland"));
+        assertEquals("eerie", StructureNames.slotFor("RLCraft_Defiled_Cult_OG"));
+        assertEquals("eerie", StructureNames.slotFor("P_WitchDungeon"));
+        assertEquals("eerie", StructureNames.slotFor("WitchTower"));
+        assertEquals("eerie", StructureNames.slotFor("RLCraft_SwampHut"));
+    }
+
+    @Test
+    void eerieBiomeOnSurfaceOnly() {
+        GameContext c = surface();
+        c.group = BiomeGroup.EERIE;
+        assertEquals("eerie", SlotResolver.resolve(c));
+        c.worldRaining = c.rainingHere = true;
+        assertEquals("eerie", SlotResolver.resolve(c), "biome music keeps playing in the rain");
+        c.underground = true;
+        assertEquals("underground", SlotResolver.resolve(c));
     }
 
     @Test
@@ -63,6 +80,12 @@ class StructuresTest {
         assertEquals("lihzahrd", StructureClassifier.classify(r, 0, true).slot);
         r.themes.clear();
         r.themes.put(ScanResult.Theme.SHADOW, 30);
+        assertEquals("eerie", StructureClassifier.classify(r, 0, true).slot);
+        r.themes.clear();
+        r.themes.put(ScanResult.Theme.ASHEN, 30);
+        assertEquals("eerie", StructureClassifier.classify(r, 0, true).slot);
+        r.themes.clear();
+        r.themes.put(ScanResult.Theme.DEMONIC, 30);
         assertEquals("dungeon", StructureClassifier.classify(r, 0, true).slot);
     }
 
@@ -73,9 +96,13 @@ class StructuresTest {
         assertEquals("gem_cave", StructureClassifier.classify(crystals, 0, true).slot);
 
         ScanResult webs = new ScanResult();
-        webs.webs = 15;
+        webs.webs = 30;
         assertEquals("spider_cave", StructureClassifier.classify(webs, 0, true).slot);
         assertNull(StructureClassifier.classify(webs, 0, false), "webs on the surface aren't a spider cave");
+
+        ScanResult fewWebs = new ScanResult();
+        fewWebs.webs = 15;
+        assertNull(StructureClassifier.classify(fewWebs, 0, true), "a few scattered webs aren't a nest");
 
         ScanResult nether = new ScanResult();
         nether.netherBricks = 40;
@@ -88,28 +115,54 @@ class StructuresTest {
     }
 
     @Test
-    void spiderSpawnersInWebsAreSpiderCaveNotDungeon() {
+    void spiderNestWithSpawners() {
         ScanResult r = new ScanResult();
         r.spawners = 2;
         r.spiderSpawners = 2;
-        r.webs = 6;
+        r.webs = 14;
         assertEquals("spider_cave", StructureClassifier.classify(r, 0, true).slot);
     }
 
     @Test
+    void mineshaftIsNotSpiderCave() {
+        // cave spider spawner wrapped in webs, but with rails and wooden supports around
+        ScanResult r = new ScanResult();
+        r.spawners = 1;
+        r.spiderSpawners = 1;
+        r.webs = 30;
+        r.mineshaftBlocks = 20;
+        assertNull(StructureClassifier.classify(r, 0, true));
+    }
+
+    @Test
+    void dungeonBeatsSpiderCave() {
+        // a dungeon with webs in it
+        ScanResult r = new ScanResult();
+        r.spawners = 4;
+        r.spiderSpawners = 1;
+        r.webs = 30;
+        assertEquals("dungeon", StructureClassifier.classify(r, 0, true).slot);
+    }
+
+    @Test
     void dungeons() {
+        ScanResult three = new ScanResult();
+        three.spawners = 3;
+        assertEquals("dungeon", StructureClassifier.classify(three, 0, false).slot);
+
+        ScanResult builtTwo = new ScanResult();
+        builtTwo.spawners = 2;
+        builtTwo.dungeonBlocks = 20;
+        assertEquals("dungeon", StructureClassifier.classify(builtTwo, 0, true).slot);
+
+        ScanResult vanillaRoom = new ScanResult();
+        vanillaRoom.spawners = 1;
+        vanillaRoom.dungeonBlocks = 10; // the little mossy cobblestone room with one spawner
+        assertNull(StructureClassifier.classify(vanillaRoom, 0, true));
+
         ScanResult two = new ScanResult();
         two.spawners = 2;
-        assertEquals("dungeon", StructureClassifier.classify(two, 0, false).slot);
-
-        ScanResult vanilla = new ScanResult();
-        vanilla.spawners = 1;
-        vanilla.dungeonBlocks = 10; // mossy cobblestone room
-        assertEquals("dungeon", StructureClassifier.classify(vanilla, 0, true).slot);
-
-        ScanResult lone = new ScanResult();
-        lone.spawners = 1;
-        assertNull(StructureClassifier.classify(lone, 0, true), "a lone spawner with nothing built around it");
+        assertNull(StructureClassifier.classify(two, 0, true), "two spawners alone aren't enough");
     }
 
     @Test
@@ -124,7 +177,7 @@ class StructuresTest {
     @Test
     void allStructureSlotsExist() {
         for (String slot : Arrays.asList("dungeon", "aberrant", "lihzahrd", "gem_cave", "spider_cave",
-                "nether_city", "end_megacity", "town_day", "town_night")) {
+                "nether_city", "end_megacity", "town_day", "town_night", "eerie")) {
             assertTrue(DefaultSlots.SLOTS.containsKey(slot), slot);
         }
     }
@@ -133,7 +186,7 @@ class StructuresTest {
 
     private static StructureClassifier.Match dungeon() {
         ScanResult r = new ScanResult();
-        r.spawners = 3;
+        r.spawners = 4;
         return StructureClassifier.classify(r, 0, true);
     }
 

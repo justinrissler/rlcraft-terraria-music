@@ -11,7 +11,7 @@ import java.util.Map;
 
 /** Terraria-style biome families that pick the music. */
 public enum BiomeGroup {
-    EVIL, SNOW, DESERT, JUNGLE, MUSHROOM, OCEAN, DEFAULT;
+    EVIL, EERIE, SNOW, DESERT, JUNGLE, MUSHROOM, OCEAN, DEFAULT;
 
     /** Registry-name overrides, checked before the Forge biome tags. Moves to the JSON config in phase 6. */
     static final Map<String, BiomeGroup> OVERRIDES;
@@ -37,6 +37,10 @@ public enum BiomeGroup {
             if ("defiledlands".equals(id.getNamespace())) {
                 return EVIL;
             }
+        }
+        // Forge's "spooky" tag: vanilla's Dark Forest, plus any mod biome tagged that way
+        if (BiomeDictionary.hasType(biome, Type.SPOOKY)) {
+            return EERIE;
         }
         if (BiomeDictionary.hasType(biome, Type.MUSHROOM)) {
             return MUSHROOM;

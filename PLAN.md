@@ -112,13 +112,13 @@ Built in 0.5.0. A scan runs about once a second:
   - purpur / end stone bricks
   - mossy cobblestone / stone bricks
 - **Villagers** within 32 blocks, including mod villagers that extend vanilla's.
-- **What each match plays** (first match wins; counts are sampled blocks, about 1 in 8):
-  1. Lycanites theme blocks ≥ 8 → Aberrant: Martian Madness; Lush: Lihzahrd; any other theme: Dungeon
+- **What each match plays** (first match wins; counts are sampled blocks, about 1 in 8; 0.5.1 thresholds):
+  1. Lycanites theme blocks ≥ 8 → Aberrant: Martian Madness; Lush: Lihzahrd; Shadow (Labyrinth) / Ashen (Mausoleum): Eerie; other themes: Dungeon
   2. End city blocks ≥ 12 in the End → End MegaCity (Empress of Light)
-  3. Nether bricks ≥ 16 in the Nether → Nether City (Torch God)
-  4. Quark crystals ≥ 4 → gem cave (Underground Hallow)
-  5. Underground with cobwebs ≥ 10, or ≥ 4 plus a spider spawner → spider cave (Underground Jungle)
-  6. 2+ spawners, or a spawner with dungeon blocks around it → Dungeon
+  3. Nether bricks ≥ 16 in the Nether → Nether City (Lihzahrd)
+  4. 3+ non-spider spawners, or 2+ with lots of dungeon blocks (or 3+ of any kind with lots of dungeon blocks) → Dungeon. The little one-spawner cobblestone rooms don't count.
+  5. Quark crystals ≥ 4 → gem cave (Underground Hallow)
+  6. Underground, not a mineshaft (< 6 rails/fences/planks), and cobwebs ≥ 12 with a spider spawner, or ≥ 24 without one (~200 webs) → spider cave (Underground Jungle)
   7. 2+ villagers → Town Day / Town Night
 - **Singleplayer extra:** Recurrent Complex's own record of generated structures (name and bounding box) is read on the built-in server's thread. Names map by pattern (`StructureNames`): towns, Nether City, End MegaCity, Mayan temples → Lihzahrd, dungeons, towers, temples, cathedrals and spawner rooms. Loot rooms, decorations and trees are ignored. It works on existing worlds, and switches itself off on multiplayer servers.
 - **No flicker:** a new structure has to be seen 2 scans in a row, and the current one is kept until it's been missing for 3 scans.
@@ -157,7 +157,8 @@ Menu: Title Screen / Alternate Title.
 | mushroom | mushroom island | Mushrooms |
 | evil / evil_ug | Defiled Lands **and** SRParasites biome | random mix: Corruption + Crimson / Underground Corruption + Underground Crimson |
 | underworld | Nether | Underworld |
-| nether_city | RLCraft Nether City structures | The Torch God |
+| nether_city | RLCraft Nether City structures | Lihzahrd (changed from The Torch God after testing) |
+| eerie | Forge "spooky" biomes (Dark Forest, ...); Spooky House, Cult Island, Defiled cult, witch towers / dungeons, swamp huts; Lycanites Shadow Labyrinth & Ashen Mausoleum | Eerie |
 | end | The End (default) | Graveyard |
 | end_megacity | RLCraft End MegaCity structures | Empress of Light |
 | gem_cave | Quark crystal caves | Underground Hallow |
@@ -282,6 +283,13 @@ Events play on the overworld surface only, like Terraria's invasions, and take p
 ## Decision log
 
 - 2026-11-15: Write a new mod instead of forking Musify or MusicEvents (see Background research).
+- 2026-11-15: 0.5.1 after phase 5 testing:
+  - Dungeons need 3+ spawners, so the little one-spawner cobblestone rooms are ignored, and dungeons now rank above spider caves.
+  - Spider caves need dense webs, and mineshafts (rails/fences/planks) are excluded.
+  - The Boss 1 fallback now matches the boss bar to its mob by name and applies the same fight rules, instead of reacting to any bar.
+  - Nether City → Lihzahrd (user's pick; The Torch God is now unused).
+  - Eerie added: Forge "spooky" biomes, spooky/witch/cult structures, and the Lycanites Shadow and Ashen dungeons.
+  - Startup writes `config/terramusic/biome-groups.txt` and logs the Eerie biomes.
 - 2026-11-15: Phase 5 built. Lycanites themes other than Aberrant and Lush play Dungeon, and Vespid hives have no structure music (both easy to change in phase 6). Town music sits above biome music, as the plan's priority order says (Terraria arguably ranks some biomes above towns). Fixed while testing: the Nether/End defaults now come after structures, so Nether City and End MegaCity can play there.
 - 2026-11-15: 0.4.2 after in-game feedback. Boss IDs verified from each mod's registration bytecode, and checked against the game registry at startup (also writes `config/terramusic/entity-ids.txt`). All bosses now need a fight (the Golem played from floors away). Fights survive distance while the boss can see you. Underground also needs depth below the surrounding ground (treehouse and floating tower played underground music). High Wind moved to cloud height. Space Day/Space added at Y ≥ 192, and Aether moved to real floating islands (Aether had replaced Space entirely).
 - 2026-11-15: Phase 4 built. Bloodmoon and Lycanites are read through reflection from their client-side state, so neither is required. Boss bars are read from the vanilla overlay (works with the HUD hidden). Myrmex Queen → Queen Slime and Assimilated Ender Dragon → Mechdusa are proposals for the "extra bosses" answer.

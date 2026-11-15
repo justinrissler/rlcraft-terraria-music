@@ -48,7 +48,8 @@ public final class DefaultSlots {
         put(m, "underworld", "underworld");
         put(m, "end", "graveyard");
         // Structures & caves
-        put(m, "nether_city", "the_torch_god");
+        put(m, "nether_city", "lihzahrd");
+        put(m, "eerie", "eerie");
         put(m, "end_megacity", "empress_of_light");
         put(m, "gem_cave", "underground_hallow");
         put(m, "spider_cave", "underground_jungle");

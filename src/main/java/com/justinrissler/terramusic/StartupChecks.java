@@ -3,6 +3,7 @@ package com.justinrissler.terramusic;
 import com.justinrissler.terramusic.client.BiomeGroup;
 import com.justinrissler.terramusic.client.BossTable;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.biome.Biome;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 import java.io.File;
@@ -42,6 +43,8 @@ public final class StartupChecks {
             }
         }
 
+        writeBiomeGroups(configDir);
+
         File out = new File(new File(configDir, "terramusic"), "entity-ids.txt");
         out.getParentFile().mkdirs();
         try (PrintWriter w = new PrintWriter(out, StandardCharsets.UTF_8.name())) {
@@ -50,6 +53,43 @@ public final class StartupChecks {
                 String s = id.toString();
                 String slot = BossTable.BOSSES.get(s);
                 w.println(slot == null ? s : s + "    <- boss: " + slot);
+            }
+        } catch (IOException e) {
+            TerraMusic.LOGGER.warn("Couldn't write {}", out, e);
+        }
+    }
+
+    /** Writes every biome and the music group it falls into, and logs the Eerie ones. */
+    private static void writeBiomeGroups(File configDir) {
+        Map<BiomeGroup, List<String>> byGroup = new java.util.EnumMap<>(BiomeGroup.class);
+        for (Biome biome : ForgeRegistries.BIOMES.getValuesCollection()) {
+            ResourceLocation id = biome.getRegistryName();
+            if (id == null) {
+                continue;
+            }
+            BiomeGroup group;
+            try {
+                group = BiomeGroup.of(biome);
+            } catch (RuntimeException e) {
+                continue;
+            }
+            byGroup.computeIfAbsent(group, g -> new ArrayList<>()).add(id.toString());
+        }
+        List<String> eerie = byGroup.get(BiomeGroup.EERIE);
+        TerraMusic.LOGGER.info("Eerie biomes: {}", eerie == null ? "none" : String.join(", ", eerie));
+
+        File out = new File(new File(configDir, "terramusic"), "biome-groups.txt");
+        out.getParentFile().mkdirs();
+        try (PrintWriter w = new PrintWriter(out, StandardCharsets.UTF_8.name())) {
+            w.println("# Every biome and the music group it uses on the surface, written by Terra Music at startup.");
+            for (Map.Entry<BiomeGroup, List<String>> e : byGroup.entrySet()) {
+                w.println();
+                w.println("[" + e.getKey().name().toLowerCase() + "]");
+                List<String> ids = new ArrayList<>(e.getValue());
+                java.util.Collections.sort(ids);
+                for (String id : ids) {
+                    w.println(id);
+                }
             }
         } catch (IOException e) {
             TerraMusic.LOGGER.warn("Couldn't write {}", out, e);

@@ -148,6 +148,7 @@ public final class StructureTracker {
             case "end_megacity":
             case "aberrant":
             case "lihzahrd":
+            case "eerie":
                 return 4;
             case "dungeon":
                 return 3;

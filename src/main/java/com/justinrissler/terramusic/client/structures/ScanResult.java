@@ -29,6 +29,8 @@ public final class ScanResult {
     public int endCityBlocks;
     /** Built dungeon blocks: mossy cobblestone, stone bricks. */
     public int dungeonBlocks;
+    /** Mineshaft supports and tracks: rails, oak fences, planks. */
+    public int mineshaftBlocks;
     /** Villagers nearby (including mod villagers that extend vanilla's). */
     public int villagers;
 

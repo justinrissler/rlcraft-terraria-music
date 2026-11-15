@@ -38,8 +38,9 @@ import java.util.Map;
  * sight of you, or once you're past {@link Settings#bossKeepRange}. Sleeping dragons, tamed mobs and Ice
  * and Fire's dead dragon bodies never count.
  *
- * <p>If no mapped boss is in a fight, any other vanilla-style boss bar on screen plays the Boss 1
- * fallback, except bars belonging to a mapped boss you aren't fighting, or matching an exclude.
+ * <p>Mobs that aren't in the table but have a vanilla-style boss bar (Lycanites rares, other mods'
+ * bosses) play the Boss 1 fallback under the same fight rules. The mob is matched to its bar by name, so a
+ * bar alone, with the mob far away or not fighting you, doesn't trigger anything.
  */
 public final class BossDetector {
 
@@ -84,41 +85,59 @@ public final class BossDetector {
         fightingUntil.values().removeIf(until -> until < now);
 
         double keep2 = Settings.bossKeepRange * Settings.bossKeepRange;
+        // Names on the boss bars currently shown, for the Boss 1 fallback (unmapped mobs with a boss bar)
+        List<String> barNames = Settings.bossBarFallback ? bossBarNames(mc) : new ArrayList<>();
         Entity best = null;
         String bestSlot = null;
+        String bestSource = null;
         double bestDist = Double.MAX_VALUE;
-        List<String> idleBossNames = new ArrayList<>();
         for (Entity e : mc.world.loadedEntityList) {
             if (!(e instanceof EntityLivingBase) || e == player || !e.isEntityAlive()) {
                 continue;
             }
             ResourceLocation key = EntityList.getKey(e);
             String slot = key == null ? null : BossTable.BOSSES.get(key.toString());
+            String source = key + "";
             if (slot == null) {
-                continue;
+                // Not in the table: counts as Boss 1 only if it's the mob a boss bar is showing
+                String bar = barFor(e, barNames);
+                if (bar == null) {
+                    continue;
+                }
+                slot = "boss";
+                source = "boss bar \"" + bar + "\"";
             }
             double d2 = e.getDistanceSq(player);
-            if (d2 > keep2 || (e instanceof EntityTameable && ((EntityTameable) e).isTamed()) || isDeadBody(e)) {
+            if (d2 > keep2 || d2 >= bestDist
+                    || (e instanceof EntityTameable && ((EntityTameable) e).isTamed()) || isDeadBody(e)) {
                 continue;
             }
             if (!isFighting((EntityLivingBase) e, player, d2, now)) {
-                idleBossNames.add(e.getDisplayName().getUnformattedText().toLowerCase(Locale.ROOT));
                 continue;
             }
-            if (d2 < bestDist) {
-                best = e;
-                bestSlot = slot;
-                bestDist = d2;
-            }
+            best = e;
+            bestSlot = slot;
+            bestSource = source;
+            bestDist = d2;
         }
         if (best != null) {
-            return new Result(bestSlot, EntityList.getKey(best) + String.format(" %.0fm", Math.sqrt(bestDist)));
+            return new Result(bestSlot, bestSource + String.format(" %.0fm", Math.sqrt(bestDist)));
         }
+        return null;
+    }
 
-        if (Settings.bossBarFallback) {
-            String bar = visibleBossBar(mc, idleBossNames);
-            if (bar != null) {
-                return new Result("boss", "boss bar \"" + bar + "\"");
+    /** The boss bar name matching this mob's name, or null. */
+    private static String barFor(Entity e, List<String> barNames) {
+        if (barNames.isEmpty()) {
+            return null;
+        }
+        String name = e.getDisplayName().getUnformattedText().toLowerCase(Locale.ROOT).trim();
+        if (name.isEmpty()) {
+            return null;
+        }
+        for (String bar : barNames) {
+            if (bar.equals(name) || bar.contains(name)) {
+                return bar;
             }
         }
         return null;
@@ -188,36 +207,30 @@ public final class BossDetector {
         }
     }
 
-    /**
-     * Name of the first boss bar on screen that isn't excluded and doesn't belong to a mapped boss you
-     * aren't fighting (so an idle golem's bar doesn't sneak in Boss 1), or null.
-     */
-    private String visibleBossBar(Minecraft mc, List<String> idleBossNames) {
+    /** Lowercased names of the boss bars on screen, minus excluded ones. */
+    private List<String> bossBarNames(Minecraft mc) {
+        List<String> names = new ArrayList<>();
         Map<?, ?> bars = bossBars(mc);
-        if (bars == null || bars.isEmpty()) {
-            return null;
+        if (bars == null) {
+            return names;
         }
         for (Object o : bars.values()) {
             if (!(o instanceof BossInfoClient)) {
                 continue;
             }
-            String name = ((BossInfoClient) o).getName().getUnformattedText();
-            String lower = name.toLowerCase(Locale.ROOT);
-            if (matchesAny(lower, BossTable.BOSS_BAR_EXCLUDES) || matchesAny(lower, idleBossNames)) {
-                continue;
+            String lower = ((BossInfoClient) o).getName().getUnformattedText().toLowerCase(Locale.ROOT).trim();
+            boolean excluded = false;
+            for (String ex : BossTable.BOSS_BAR_EXCLUDES) {
+                if (lower.contains(ex)) {
+                    excluded = true;
+                    break;
+                }
             }
-            return name;
-        }
-        return null;
-    }
-
-    private static boolean matchesAny(String barName, Iterable<String> names) {
-        for (String n : names) {
-            if (!n.isEmpty() && (barName.contains(n) || n.contains(barName))) {
-                return true;
+            if (!excluded && !lower.isEmpty()) {
+                names.add(lower);
             }
         }
-        return false;
+        return names;
     }
 
     /** The boss overlay's private bar map, found by type so it works with any mappings. */

@@ -39,6 +39,13 @@ public final class StructureNames {
         r.add(new Rule("End_MegaCity", "end_megacity"));
         // Themed
         r.add(new Rule("MayanTemple", "lihzahrd"));
+        // Spooky places
+        r.add(new Rule("SpookyHouse", "eerie"));
+        r.add(new Rule("CultIsland", "eerie"));
+        r.add(new Rule("Defiled_Cult", "eerie"));
+        r.add(new Rule("WitchDungeon", "eerie"));
+        r.add(new Rule("WitchTower", "eerie"));
+        r.add(new Rule("SwampHut", "eerie"));
         r.add(new Rule("JungleVillage", TOWN));
         // Towns and villages
         r.add(new Rule("PlainsCity", TOWN));
@@ -55,7 +62,6 @@ public final class StructureNames {
         r.add(new Rule("BattleTower", "dungeon"));
         r.add(new Rule("4Towers", "dungeon"));
         r.add(new Rule("ThreeTowers", "dungeon"));
-        r.add(new Rule("WitchTower", "dungeon"));
         r.add(new Rule("WizardTower", "dungeon"));
         r.add(new Rule("Stronghold", "dungeon"));
         r.add(new Rule("Cathedral", "dungeon"));
@@ -63,7 +69,6 @@ public final class StructureNames {
         r.add(new Rule("Sanctuary", "dungeon"));
         r.add(new Rule("Hideout", "dungeon"));
         r.add(new Rule("SkyCastle", "dungeon"));
-        r.add(new Rule("SpookyHouse", "dungeon"));
         r.add(new Rule("UndergroundRuin", "dungeon"));
         r.add(new Rule("RLCraft_Boss", "dungeon"));
         r.add(new Rule("RLCraft_Basic", "dungeon"));
