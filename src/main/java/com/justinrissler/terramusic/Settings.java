@@ -3,8 +3,8 @@ package com.justinrissler.terramusic;
 /** Tunables. Phase 6 moves these into the JSON config; for now they're constants. */
 public final class Settings {
 
-    /** Seconds for a full crossfade between two tracks. */
-    public static float fadeSeconds = 3f;
+    /** Seconds for a full crossfade between two tracks. Adjustable in game with /terramusic fade. */
+    public static float fadeSeconds = 6f;
 
     /** Extra multiplier on top of Minecraft's Master × Music sliders. */
     public static float volumeMultiplier = 1f;

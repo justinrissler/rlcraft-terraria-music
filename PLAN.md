@@ -70,7 +70,7 @@ The parts that matter most (the crossfading mixer, the re-pick when a track ends
   - Every other voice moves towards 0, and is freed only when it reaches silence.
   - Going back to a slot whose voice is still fading out picks it up again where it is, so it keeps its place (Terraria-style).
 - When a voice's track ends, the next track is drawn at random from that slot's playlist, and repeats are allowed. It keeps going without a fade, the way Terraria moves straight to the next song.
-- Fade time is about 3 s for a full crossfade, set in the config.
+- Fade time defaults to 6 s for a full crossfade, raised from 3 s because 3 s switched faster than Terraria in testing. Try other values in game with `/terramusic fade <seconds>`.
 - Volume is master × music slider × config multiplier, read live every buffer so changing the sliders takes effect right away.
 - Vanilla music is muted by cancelling `PlaySoundEvent` for the `MUSIC` category and stopping the `MusicTicker`. Music dips while a jukebox is playing nearby.
 - **Pausing and focus:**
@@ -200,7 +200,7 @@ Exact entity IDs get checked in game (`/terramusic debug`).
 ## Phases
 
 1. **Scaffold.** ✅ Gradle template, an empty mod that loads in the instance, deploy task. Verified 2026-11-15: loads in the claude instance and finds 74 tracks.
-2. **Engine.** Mixer, voices, crossfade, re-pick on track end, volume sync, muting vanilla music, menu music, F3 debug lines. 🔶 Built in 0.2.0, with unit tests passing on the real tracks. In-game test still to do. Also added early: a stand-in day/night switch, `/terramusic force|skip|status|slots|reload`, and title music during the loading screen.
+2. **Engine.** Mixer, voices, crossfade, re-pick on track end, volume sync, muting vanilla music, menu music, F3 debug lines. ✅ Built in 0.2.0, with unit tests passing on the real tracks. Verified in game 2026-11-15. Also added early: a stand-in day/night switch, `/terramusic force|fade|skip|status|slots|reload`, and title music during the loading screen.
 3. **Core rules.** Day/night, underground, rain/storm/snow, biome map with underground variants, Nether and End, altitude.
 4. **Events and bosses.** Blood moon, Lycanites events, boss bars plus the mob map, the dragon fighting check.
 5. **Structures.** Spawner and block signature scanner, Lycanites themes, gem and spider caves, generic dungeons, towns, the singleplayer Recurrent Complex reader.
@@ -241,7 +241,7 @@ Exact entity IDs get checked in game (`/terramusic debug`).
 | 9 | Leftover tracks | Aether → sky islands; Empress of Light → End MegaCity; Torch God → Nether cities; Queen Slime / Twins / Mechdusa → extra bosses as identified |
 | 10 | Unmatched biomes (swamp, …) | Normal day/night |
 | 11 | Pausing | Keep playing in all menus including Esc; pause when the window is minimized or unfocused (fallback: pause on Esc only) |
-| 12 | Fade time | ~3 s, adjustable |
+| 12 | Fade time | ~3 s, adjustable. Raised to 6 s default after in-game testing |
 | 13 | Lycanites events | Map to invasion tracks |
 | 14 | Old mods | Disable the MusicEvents jar, back up `musicevents.cfg` / `musify.cfg` |
 | — | The End default | Graveyard |

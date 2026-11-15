@@ -1,5 +1,6 @@
 package com.justinrissler.terramusic.client;
 
+import com.justinrissler.terramusic.Settings;
 import com.justinrissler.terramusic.TerraMusic;
 import com.justinrissler.terramusic.audio.MusicEngine;
 import com.justinrissler.terramusic.audio.VoiceInfo;
@@ -22,11 +23,11 @@ import java.util.Map;
 
 /**
  * Client-side {@code /terramusic} command:
- * {@code force <slot>|off}, {@code skip}, {@code status}, {@code slots}, {@code reload}.
+ * {@code force <slot>|off}, {@code fade [seconds]}, {@code skip}, {@code status}, {@code slots}, {@code reload}.
  */
 public final class TerraMusicCommand extends CommandBase {
 
-    private static final List<String> SUBCOMMANDS = Arrays.asList("force", "skip", "status", "slots", "reload");
+    private static final List<String> SUBCOMMANDS = Arrays.asList("force", "fade", "skip", "status", "slots", "reload");
 
     private final MusicEngine engine;
 
@@ -41,7 +42,7 @@ public final class TerraMusicCommand extends CommandBase {
 
     @Override
     public String getUsage(ICommandSender sender) {
-        return "/terramusic <force <slot>|off | skip | status | slots | reload>";
+        return "/terramusic <force <slot>|off | fade [seconds] | skip | status | slots | reload>";
     }
 
     @Override
@@ -73,6 +74,24 @@ public final class TerraMusicCommand extends CommandBase {
                     SlotResolver.setForcedSlot(args[1]);
                     send(sender, "Forcing slot " + args[1] + ".");
                 }
+                break;
+            case "fade":
+                if (args.length < 2) {
+                    send(sender, String.format("Crossfade time: %.1f s (/terramusic fade <seconds>)", Settings.fadeSeconds));
+                    break;
+                }
+                float seconds;
+                try {
+                    seconds = Float.parseFloat(args[1]);
+                } catch (NumberFormatException e) {
+                    throw new WrongUsageException("/terramusic fade <seconds>");
+                }
+                if (seconds < 0.1f || seconds > 60f) {
+                    throw new WrongUsageException("Fade time must be between 0.1 and 60 seconds");
+                }
+                Settings.fadeSeconds = seconds;
+                engine.setFadeSeconds(seconds);
+                send(sender, String.format("Crossfade time set to %.1f s (until restart).", seconds));
                 break;
             case "skip":
                 engine.skip();
