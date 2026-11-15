@@ -5,7 +5,12 @@ import com.justinrissler.terramusic.TerraMusic;
 import com.justinrissler.terramusic.audio.MusicEngine;
 import com.justinrissler.terramusic.audio.VoiceInfo;
 import com.justinrissler.terramusic.tracks.Playlist;
+import net.minecraft.client.Minecraft;
 import net.minecraft.command.CommandBase;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityList;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
@@ -20,14 +25,16 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Client-side {@code /terramusic} command:
- * {@code force <slot>|off}, {@code fade [seconds]}, {@code skip}, {@code status}, {@code slots}, {@code reload}.
+ * {@code force <slot>|off}, {@code fade [seconds]}, {@code skip}, {@code status}, {@code slots},
+ * {@code nearby} (entity IDs within 48 blocks, for mapping bosses), {@code reload}.
  */
 public final class TerraMusicCommand extends CommandBase {
 
-    private static final List<String> SUBCOMMANDS = Arrays.asList("force", "fade", "skip", "status", "slots", "reload");
+    private static final List<String> SUBCOMMANDS = Arrays.asList("force", "fade", "skip", "status", "slots", "nearby", "reload");
 
     private final MusicEngine engine;
 
@@ -42,7 +49,7 @@ public final class TerraMusicCommand extends CommandBase {
 
     @Override
     public String getUsage(ICommandSender sender) {
-        return "/terramusic <force <slot>|off | fade [seconds] | skip | status | slots | reload>";
+        return "/terramusic <force <slot>|off | fade [seconds] | skip | status | slots | nearby | reload>";
     }
 
     @Override
@@ -112,6 +119,30 @@ public final class TerraMusicCommand extends CommandBase {
                     send(sender, TextFormatting.YELLOW + e.getKey() + TextFormatting.RESET + ": " + e.getValue().id.replace("+", ", "));
                 }
                 break;
+            case "nearby": {
+                Minecraft mc = Minecraft.getMinecraft();
+                if (mc.world == null || mc.player == null) {
+                    break;
+                }
+                Map<String, Integer> counts = new TreeMap<>();
+                for (Entity e : mc.world.loadedEntityList) {
+                    if (e instanceof EntityLivingBase && e != mc.player && e.getDistanceSq(mc.player) <= 48 * 48) {
+                        ResourceLocation key = EntityList.getKey(e);
+                        if (key != null) {
+                            counts.merge(key.toString(), 1, Integer::sum);
+                        }
+                    }
+                }
+                if (counts.isEmpty()) {
+                    send(sender, "No mobs within 48 blocks.");
+                }
+                for (Map.Entry<String, Integer> e : counts.entrySet()) {
+                    String slot = BossTable.BOSSES.get(e.getKey());
+                    send(sender, e.getKey() + " x" + e.getValue()
+                            + (slot != null ? TextFormatting.YELLOW + " (boss: " + slot + ")" : ""));
+                }
+                break;
+            }
             case "reload":
                 TerraMusic.reloadTracks();
                 send(sender, "Reloaded: " + TerraMusic.catalog.size() + " tracks, " + engine.getSlots().all().size() + " slots.");

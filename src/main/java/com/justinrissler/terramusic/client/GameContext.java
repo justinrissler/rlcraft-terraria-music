@@ -31,6 +31,15 @@ public final class GameContext {
     public boolean thundering;
     public float temperature;
 
+    /** Bloodmoon mod reports a blood moon (music also requires night). */
+    public boolean bloodMoon;
+    /** Running Lycanites mob event name, or null. */
+    public String mobEvent;
+    /** Boss slot to play, or null. */
+    public String bossSlot;
+    /** What triggered the boss music (entity id + distance, or boss bar name), for F3. */
+    public String bossSource;
+
     public static GameContext menu() {
         return new GameContext();
     }

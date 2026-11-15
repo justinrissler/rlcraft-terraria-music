@@ -6,9 +6,12 @@ import com.justinrissler.terramusic.Settings;
  * Decides which slot should be playing, from a {@link GameContext}. Pure function, so the rules are unit
  * tested.
  *
- * <p>Phase 3 rules (later phases put events, bosses, structures and towns on top):
+ * <p>Rules, highest priority first (phase 5 adds structures and towns between events and biomes):
  * <ol>
+ *   <li>Boss (anywhere, underground too)</li>
  *   <li>Nether → underworld; End → end</li>
+ *   <li>Overworld surface only: Lycanites mob event → invasion music; blood moon at night → Eerie.
+ *   The blood moon also needs it to be night by the clock, so dawn ends it even if you sleep through.</li>
  *   <li>Underground → the biome's underground version, else plain underground</li>
  *   <li>Surface: sky islands → biome music (evil, snow/snowing, desert/sandstorm, jungle, mushroom, ocean)
  *   → weather (storm, rain / morning rain) → high wind → day / night</li>
@@ -17,6 +20,7 @@ import com.justinrissler.terramusic.Settings;
  */
 public final class SlotResolver {
 
+    public static final int OVERWORLD = 0;
     public static final int NETHER = -1;
     public static final int END = 1;
 
@@ -31,11 +35,24 @@ public final class SlotResolver {
         if (forced != null) {
             return forced;
         }
+        if (c.bossSlot != null) {
+            return c.bossSlot;
+        }
         if (c.dimension == NETHER) {
             return "underworld";
         }
         if (c.dimension == END) {
             return "end";
+        }
+        // Events play on the overworld surface, as Terraria's invasions and blood moon do
+        if (c.dimension == OVERWORLD && !c.underground) {
+            String event = EventMapping.slotFor(c.mobEvent);
+            if (event != null) {
+                return event;
+            }
+            if (c.bloodMoon && !c.day) {
+                return "blood_moon";
+            }
         }
         if (c.underground) {
             switch (c.group) {

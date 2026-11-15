@@ -152,13 +152,13 @@ Menu: Title Screen / Alternate Title.
 | lihzahrd | Lycanites Lush Tomb / Mayan temples | Lihzahrd |
 | town_day / town_night | town | Town Day / Town Night |
 | blood_moon | blood moon | Eerie |
-| invasion_* | Lycanites mob events, mapped by theme | Goblin Army, Pirate Invasion, Pumpkin Moon, Frost Moon, Old One's Army, Eclipse, Slime Rain |
+| invasion_* | Lycanites mob events, mapped by theme (see below) | Goblin Army, Pirate Invasion, Pumpkin Moon, Frost Moon, Old One's Army, Eclipse, Slime Rain, Martian Madness |
 | boss | fallback | Boss 1 (Eye of Cthulhu) |
 | menu | title screen | Title Screen, Alternate Title |
 
 ### Boss mapping
 
-Dragons only count while awake and fighting. Blights, Champions and Infernal Mobs never count.
+Dragons only count while awake and fighting: you hit it in the last 30 s, it's breathing fire within 48 blocks, or you got hurt within 24 blocks of it. That then holds for 20 s. Tamed mobs and Ice and Fire's dead dragon bodies never count. Blights, Champions and Infernal Mobs never count, since they don't use vanilla boss bars. Lycanites rare variants (e.g. Lunar Grue) do show boss bars, so they get the Boss 1 fallback (`Settings.bossBarFallback`, with a name-exclude list). Boss music plays anywhere, underground included. `/terramusic nearby` lists mob IDs within 48 blocks for adding more bosses.
 
 | Entity | Track |
 |---|---|
@@ -175,10 +175,27 @@ Dragons only count while awake and fighting. Blights, Champions and Infernal Mob
 | `lycanitesmobs:rahovart` | Skeletron |
 | `minecraft:wither` | Skeletron Prime |
 | `minecraft:ender_dragon` | Moon Lord |
-| extra bosses found later (SRParasites, Player Bosses, …) | Queen Slime, The Twins, Mechdusa (assign as identified) |
+| `srparasites:sim_dragone` (Assimilated Ender Dragon) *(proposed)* | Mechdusa |
+| `iceandfire:myrmex_queen` *(proposed)* | Queen Slime |
+| more extra bosses found later | The Twins (unassigned) |
 | anything else with a boss bar | Boss 1 |
 
 Exact entity IDs get checked in game (`/terramusic debug`).
+
+### Lycanites event mapping
+
+Events play on the overworld surface only, like Terraria's invasions, and take priority over the blood moon. Per-player variants (`_spawner`, `_landspawner`, …) use their base event. Altar boss summons are left to boss detection.
+
+| Track | Events |
+|---|---|
+| Goblin Army | marchofthegorgomites, primalfury, raptorrampage, reptileruckus, rootriot, saltytree, boulderdash, bladeflurry, and any unknown event |
+| Pirate Invasion | seastorm, sharknado, tsunami, windstorm |
+| Pumpkin Moon | halloween |
+| Frost Moon | rudolph, satanclaws, wintersgrasp, subzero |
+| Old One's Army | shadowgames, hellsfury, cinderfall, eruption, roasting, dragonsroar |
+| Eclipse | blackplague, theswarm, wingedvenom, arachnophobia |
+| Slime Rain | poopparty, bamstorm |
+| Martian Madness | aberrant_assimilation |
 
 ## Config
 
@@ -201,8 +218,8 @@ Exact entity IDs get checked in game (`/terramusic debug`).
 
 1. **Scaffold.** ✅ Gradle template, an empty mod that loads in the instance, deploy task. Verified 2026-11-15: loads in the claude instance and finds 74 tracks.
 2. **Engine.** Mixer, voices, crossfade, re-pick on track end, volume sync, muting vanilla music, menu music, F3 debug lines. ✅ Built in 0.2.0, with unit tests passing on the real tracks. Verified in game 2026-11-15. Also added early: a stand-in day/night switch, `/terramusic force|fade|skip|status|slots|reload`, and title music during the loading screen.
-3. **Core rules.** Day/night, underground, rain/storm/snow, biome map with underground variants, Nether and End, altitude. 🔶 Built in 0.3.0, with unit tests for the rules and underground cases. In-game test still to do.
-4. **Events and bosses.** Blood moon, Lycanites events, boss bars plus the mob map, the dragon fighting check.
+3. **Core rules.** Day/night, underground, rain/storm/snow, biome map with underground variants, Nether and End, altitude. ✅ Built in 0.3.0, with unit tests for the rules and underground cases. Verified in game 2026-11-15, except the Nether and End.
+4. **Events and bosses.** Blood moon, Lycanites events, boss bars plus the mob map, the dragon fighting check. 🔶 Built in 0.4.0, with unit tests. In-game test still to do.
 5. **Structures.** Spawner and block signature scanner, Lycanites themes, gem and spider caves, generic dungeons, towns, the singleplayer Recurrent Complex reader.
 6. **Config and polish.** JSON config with reload, commands, performance pass.
 7. **Playtest.** Go through the scenario checklist below, then tune.
@@ -249,6 +266,7 @@ Exact entity IDs get checked in game (`/terramusic debug`).
 ## Decision log
 
 - 2026-11-15: Write a new mod instead of forking Musify or MusicEvents (see Background research).
+- 2026-11-15: Phase 4 built. Bloodmoon and Lycanites are read through reflection from their client-side state, so neither is required. Boss bars are read from the vanilla overlay (works with the HUD hidden). Myrmex Queen → Queen Slime and Assimilated Ender Dragon → Mechdusa are proposals for the "extra bosses" answer.
 - 2026-11-15: Phase 3 rules built. Underground detection uses sunlight + solid cover with hysteresis (requested after MusicEvents played underground music at the bottom of a moated ocean village). Biome groups come from Forge biome tags, plus overrides: all `defiledlands:*` and `srparasites:biome_parasite` → evil; `iceandfire:glacier` → snow. As in Terraria, weather only replaces plain day/night music.
 - 2026-11-15: Phase 2 engine built. Voices are keyed by playlist, so slots that share the same tracks (e.g. spider cave and underground jungle) don't crossfade into each other, the way Terraria keys fades by track. Only 44.1 kHz files are accepted (all 74 are 44.1 kHz stereo). MusicEvents disabled in the claude instance for testing; old configs backed up to `config/terramusic-backup/`.
 - 2026-11-15: Phase 1 scaffold done. Removed the template's CurseForge/Modrinth publishing plugins (unused, and the newest needs Java 25).

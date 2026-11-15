@@ -21,6 +21,15 @@ public final class Settings {
     /** On the surface at or above this Y, play Aether (sky islands). */
     public static double skyIslandY = 200;
 
+    /** Mapped boss mobs within this many blocks play their boss music. */
+    public static double bossRange = 64;
+
+    /**
+     * Any other boss bar on screen plays the Boss 1 fallback. In RLCraft that includes Lycanites rare
+     * variants (e.g. Lunar Grue). Blights and Champions don't use boss bars, so they never trigger it.
+     */
+    public static boolean bossBarFallback = true;
+
     /** How often the music slot is re-evaluated, in client ticks. */
     public static int resolveIntervalTicks = 10;
 

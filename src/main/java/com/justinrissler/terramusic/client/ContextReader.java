@@ -1,5 +1,7 @@
 package com.justinrissler.terramusic.client;
 
+import com.justinrissler.terramusic.compat.BloodmoonCompat;
+import com.justinrissler.terramusic.compat.LycanitesCompat;
 import com.justinrissler.terramusic.compat.SereneSeasonsCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
@@ -15,6 +17,7 @@ public final class ContextReader {
     private static final float SNOW_TEMPERATURE = 0.15f;
 
     private final UndergroundDetector underground = new UndergroundDetector();
+    private final BossDetector bosses = new BossDetector();
     private WorldClient lastWorld;
 
     public GameContext read(Minecraft mc) {
@@ -58,6 +61,14 @@ public final class ContextReader {
             } else {
                 c.rainingHere = true;
             }
+        }
+
+        c.bloodMoon = BloodmoonCompat.isBloodMoon();
+        c.mobEvent = LycanitesCompat.currentEvent(world);
+        BossDetector.Result boss = bosses.detect(mc);
+        if (boss != null) {
+            c.bossSlot = boss.slot;
+            c.bossSource = boss.source;
         }
         return c;
     }

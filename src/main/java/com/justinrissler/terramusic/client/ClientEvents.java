@@ -113,6 +113,19 @@ public final class ClientEvents {
                     c.biomeId, c.group.name().toLowerCase(), c.underground ? "underground" : "surface", c.skyLight, c.cover));
             left.add(String.format("  %s | %s | temp %.2f | time %d", c.day ? "day" : "night", c.weatherName(),
                     c.temperature, c.timeOfDay));
+            if (c.bossSlot != null || c.mobEvent != null || c.bloodMoon) {
+                StringBuilder ev = new StringBuilder(" ");
+                if (c.bossSlot != null) {
+                    ev.append(" boss: ").append(c.bossSource);
+                }
+                if (c.mobEvent != null) {
+                    ev.append(" event: ").append(c.mobEvent);
+                }
+                if (c.bloodMoon) {
+                    ev.append(" blood moon");
+                }
+                left.add(ev.toString());
+            }
         }
         if (!"running".equals(engine.getStatus())) {
             left.add("  " + engine.getStatus());
