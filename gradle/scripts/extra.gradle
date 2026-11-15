@@ -1,0 +1,42 @@
+// You may write any gradle buildscript component in this file
+// This file is automatically applied after build.gradle + dependencies.gradle is ran
+
+// Terra Music: copy the built (reobfuscated) mod jar into the test instance's mods folder.
+// Configure `instance_dir` in gradle.properties or pass -Pinstance_dir=...
+def instanceDirProp = providers.gradleProperty('instance_dir')
+
+tasks.register('deployToInstance', Copy) {
+    group = 'terramusic'
+    description = 'Builds the mod and copies it into <instance_dir>/mods, replacing older terramusic jars.'
+
+    def reobf = tasks.named('reobfJar')
+    dependsOn reobf
+    from(reobf.flatMap { it.archiveFile })
+
+    def modsDir = instanceDirProp.map { new File(it.trim(), 'mods') }
+    into(modsDir)
+
+    onlyIf {
+        if (!instanceDirProp.isPresent() || instanceDirProp.get().trim().isEmpty()) {
+            logger.warn('deployToInstance skipped: instance_dir is not set')
+            return false
+        }
+        if (!modsDir.get().isDirectory()) {
+            logger.warn("deployToInstance skipped: ${modsDir.get()} does not exist")
+            return false
+        }
+        return true
+    }
+
+    doFirst {
+        // Remove only older copies of this mod; never touch other mods.
+        modsDir.get().listFiles()?.findAll { it.isFile() && it.name ==~ /terramusic-.*\.jar/ }?.each {
+            logger.lifecycle("Removing old ${it.name}")
+            it.delete()
+        }
+    }
+
+    doLast {
+        logger.lifecycle("Deployed to ${modsDir.get()}")
+    }
+}
