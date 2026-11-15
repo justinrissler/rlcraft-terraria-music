@@ -15,6 +15,12 @@ public final class Settings {
     /** Music fades out while a jukebox record is playing within this many blocks. */
     public static double jukeboxRange = 64;
 
+    /** On the surface at or above this Y, play High Wind (mountain peaks) instead of day/night music. */
+    public static double highWindY = 140;
+
+    /** On the surface at or above this Y, play Aether (sky islands). */
+    public static double skyIslandY = 200;
+
     /** How often the music slot is re-evaluated, in client ticks. */
     public static int resolveIntervalTicks = 10;
 

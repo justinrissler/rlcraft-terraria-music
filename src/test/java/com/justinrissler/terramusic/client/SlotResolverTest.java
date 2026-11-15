@@ -1,11 +1,28 @@
 package com.justinrissler.terramusic.client;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SlotResolverTest {
+
+    @AfterEach
+    void clearForced() {
+        SlotResolver.setForcedSlot(null);
+    }
+
+    private static GameContext surface(BiomeGroup group, boolean day) {
+        GameContext c = new GameContext();
+        c.inWorld = true;
+        c.dimension = 0;
+        c.group = group;
+        c.y = 70;
+        c.day = day;
+        return c;
+    }
 
     @Test
     void dayAndNightBoundaries() {
@@ -23,5 +40,117 @@ class SlotResolverTest {
         // World time keeps counting across days (and jumps when sleeping)
         assertTrue(SlotResolver.isDay(24000L * 57 + 1000));
         assertFalse(SlotResolver.isDay(24000L * 57 + 14000));
+    }
+
+    @Test
+    void menuAndForced() {
+        assertEquals("menu", SlotResolver.resolve(GameContext.menu()));
+        SlotResolver.setForcedSlot("dungeon");
+        assertEquals("dungeon", SlotResolver.resolve(surface(BiomeGroup.DEFAULT, true)));
+        assertEquals("menu", SlotResolver.resolve(GameContext.menu()), "forcing doesn't apply on the menu");
+    }
+
+    @Test
+    void defaultDayNight() {
+        assertEquals("day", SlotResolver.resolve(surface(BiomeGroup.DEFAULT, true)));
+        assertEquals("night", SlotResolver.resolve(surface(BiomeGroup.DEFAULT, false)));
+    }
+
+    @Test
+    void dimensions() {
+        GameContext c = surface(BiomeGroup.DEFAULT, true);
+        c.dimension = SlotResolver.NETHER;
+        assertEquals("underworld", SlotResolver.resolve(c));
+        c.dimension = SlotResolver.END;
+        assertEquals("end", SlotResolver.resolve(c));
+    }
+
+    @Test
+    void undergroundVariants() {
+        GameContext c = surface(BiomeGroup.DEFAULT, true);
+        c.underground = true;
+        assertEquals("underground", SlotResolver.resolve(c));
+        c.group = BiomeGroup.EVIL;
+        assertEquals("evil_ug", SlotResolver.resolve(c));
+        c.group = BiomeGroup.SNOW;
+        assertEquals("ice_ug", SlotResolver.resolve(c));
+        c.group = BiomeGroup.DESERT;
+        assertEquals("desert_ug", SlotResolver.resolve(c));
+        c.group = BiomeGroup.JUNGLE;
+        assertEquals("jungle_ug", SlotResolver.resolve(c));
+        c.group = BiomeGroup.OCEAN;
+        assertEquals("underground", SlotResolver.resolve(c));
+    }
+
+    @Test
+    void undergroundIgnoresWeatherAndTime() {
+        GameContext c = surface(BiomeGroup.DEFAULT, false);
+        c.underground = true;
+        c.worldRaining = c.rainingHere = c.thundering = true;
+        assertEquals("underground", SlotResolver.resolve(c));
+    }
+
+    @Test
+    void surfaceBiomes() {
+        assertEquals("evil", SlotResolver.resolve(surface(BiomeGroup.EVIL, false)));
+        assertEquals("ice", SlotResolver.resolve(surface(BiomeGroup.SNOW, true)));
+        assertEquals("desert", SlotResolver.resolve(surface(BiomeGroup.DESERT, true)));
+        assertEquals("jungle", SlotResolver.resolve(surface(BiomeGroup.JUNGLE, true)));
+        assertEquals("jungle_night", SlotResolver.resolve(surface(BiomeGroup.JUNGLE, false)));
+        assertEquals("ocean", SlotResolver.resolve(surface(BiomeGroup.OCEAN, true)));
+        assertEquals("ocean_night", SlotResolver.resolve(surface(BiomeGroup.OCEAN, false)));
+        assertEquals("mushroom", SlotResolver.resolve(surface(BiomeGroup.MUSHROOM, true)));
+    }
+
+    @Test
+    void rainOnlyReplacesPlainDayNight() {
+        GameContext c = surface(BiomeGroup.DEFAULT, true);
+        c.worldRaining = c.rainingHere = true;
+        assertEquals("rain", SlotResolver.resolve(c));
+        c.morning = true;
+        assertEquals("morning_rain", SlotResolver.resolve(c));
+        c.thundering = true;
+        assertEquals("storm", SlotResolver.resolve(c));
+
+        GameContext jungle = surface(BiomeGroup.JUNGLE, true);
+        jungle.worldRaining = jungle.rainingHere = true;
+        assertEquals("jungle", SlotResolver.resolve(jungle));
+    }
+
+    @Test
+    void snowingAnywherePlaysIce() {
+        GameContext c = surface(BiomeGroup.DEFAULT, true);
+        c.worldRaining = c.snowingHere = true;
+        assertEquals("ice", SlotResolver.resolve(c));
+        // winter without snow falling: normal day music
+        c.worldRaining = c.snowingHere = false;
+        assertEquals("day", SlotResolver.resolve(c));
+    }
+
+    @Test
+    void desertRainIsSandstorm() {
+        GameContext c = surface(BiomeGroup.DESERT, true);
+        c.worldRaining = true; // no rain actually falls in deserts
+        assertEquals("sandstorm", SlotResolver.resolve(c));
+    }
+
+    @Test
+    void evilBiomeBeatsSnowfall() {
+        GameContext c = surface(BiomeGroup.EVIL, true);
+        c.worldRaining = c.snowingHere = true;
+        assertEquals("evil", SlotResolver.resolve(c));
+    }
+
+    @Test
+    void altitude() {
+        GameContext c = surface(BiomeGroup.DEFAULT, true);
+        c.y = 150;
+        assertEquals("high_wind", SlotResolver.resolve(c));
+        c.y = 210;
+        assertEquals("aether", SlotResolver.resolve(c));
+        // rain on a peak plays rain, not wind
+        c.y = 150;
+        c.worldRaining = c.rainingHere = true;
+        assertEquals("rain", SlotResolver.resolve(c));
     }
 }

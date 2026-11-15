@@ -1,27 +1,94 @@
 package com.justinrissler.terramusic.client;
 
-import net.minecraft.client.Minecraft;
+import com.justinrissler.terramusic.Settings;
 
 /**
- * Decides which slot should be playing right now.
+ * Decides which slot should be playing, from a {@link GameContext}. Pure function, so the rules are unit
+ * tested.
  *
- * <p>Phase 2 version: menu on the title screen, otherwise day or night from the world clock. Phase 3 adds
- * biomes, underground, weather and dimensions; later phases add events, bosses and structures on top.
+ * <p>Phase 3 rules (later phases put events, bosses, structures and towns on top):
+ * <ol>
+ *   <li>Nether → underworld; End → end</li>
+ *   <li>Underground → the biome's underground version, else plain underground</li>
+ *   <li>Surface: sky islands → biome music (evil, snow/snowing, desert/sandstorm, jungle, mushroom, ocean)
+ *   → weather (storm, rain / morning rain) → high wind → day / night</li>
+ * </ol>
+ * As in Terraria, weather only replaces the plain day/night music; biomes with their own music keep it.
  */
 public final class SlotResolver {
+
+    public static final int NETHER = -1;
+    public static final int END = 1;
 
     /** Overrides everything in-world while set (from {@code /terramusic force}). */
     private static volatile String forcedSlot;
 
-    public static String resolve(Minecraft mc) {
-        if (mc.world == null || mc.player == null) {
+    public static String resolve(GameContext c) {
+        if (!c.inWorld) {
             return "menu";
         }
         String forced = forcedSlot;
         if (forced != null) {
             return forced;
         }
-        return isDay(mc.world.getWorldTime()) ? "day" : "night";
+        if (c.dimension == NETHER) {
+            return "underworld";
+        }
+        if (c.dimension == END) {
+            return "end";
+        }
+        if (c.underground) {
+            switch (c.group) {
+                case EVIL:
+                    return "evil_ug";
+                case SNOW:
+                    return "ice_ug";
+                case DESERT:
+                    return "desert_ug";
+                case JUNGLE:
+                    return "jungle_ug";
+                case MUSHROOM:
+                    return "mushroom";
+                default:
+                    return "underground";
+            }
+        }
+        if (c.y >= Settings.skyIslandY) {
+            return "aether";
+        }
+        switch (c.group) {
+            case EVIL:
+                return "evil";
+            case SNOW:
+                return "ice";
+            default:
+                break;
+        }
+        if (c.snowingHere) {
+            return "ice";
+        }
+        switch (c.group) {
+            case DESERT:
+                return c.worldRaining ? "sandstorm" : "desert";
+            case JUNGLE:
+                return c.day ? "jungle" : "jungle_night";
+            case MUSHROOM:
+                return "mushroom";
+            case OCEAN:
+                return c.day ? "ocean" : "ocean_night";
+            default:
+                break;
+        }
+        if (c.rainingHere) {
+            if (c.thundering) {
+                return "storm";
+            }
+            return c.morning ? "morning_rain" : "rain";
+        }
+        if (c.y >= Settings.highWindY) {
+            return "high_wind";
+        }
+        return c.day ? "day" : "night";
     }
 
     /**

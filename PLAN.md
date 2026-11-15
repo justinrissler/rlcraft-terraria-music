@@ -86,10 +86,10 @@ Builds an immutable `Context`:
 | Field | Source |
 |---|---|
 | dimension, biome, biome tags | client world, Forge `BiomeDictionary` |
-| underground / depth | blocks of cover above the player, not a fixed Y (handles mountains and RTG terrain) |
-| altitude band | Y above which counts as "high wind" or sky islands ("aether") |
+| underground | sunlight + overhead cover, never elevation. Underground = sky light ≤ 4 **and** ≥ 4 opaque solid blocks overhead (leaves, glass and water don't count). Leaves when sky light ≥ 8 or cover ≤ 2, and a change has to hold ~1 s. So a moated village below sea level (open sky), the ocean floor (water isn't cover) and houses (thin roof) stay on surface music. |
+| altitude band | surface Y ≥ 140 → High Wind, Y ≥ 200 → Aether (`Settings.highWindY` / `skyIslandY`) |
 | time of day | `worldTime % 24000`, recalculated every time, so sleeping or skipping time works automatically |
-| rain / thunder / snowing | `world.isRaining()`, `isThundering()`, biome temperature at the player (Serene Seasons-adjusted) < 0.15 |
+| rain / thunder / snowing | rain/thunder strength, plus whether precipitation falls in this biome and the temperature at the player (both through Serene Seasons' own helpers when it's installed, so winter snow matches what's on screen). Below 0.15 = snow. |
 | season | Serene Seasons API, if it's loaded |
 | blood moon | Bloodmoon client handler (optional, loaded by reflection) |
 | Lycanites mob event | Lycanites client world data (optional) |
@@ -201,7 +201,7 @@ Exact entity IDs get checked in game (`/terramusic debug`).
 
 1. **Scaffold.** ✅ Gradle template, an empty mod that loads in the instance, deploy task. Verified 2026-11-15: loads in the claude instance and finds 74 tracks.
 2. **Engine.** Mixer, voices, crossfade, re-pick on track end, volume sync, muting vanilla music, menu music, F3 debug lines. ✅ Built in 0.2.0, with unit tests passing on the real tracks. Verified in game 2026-11-15. Also added early: a stand-in day/night switch, `/terramusic force|fade|skip|status|slots|reload`, and title music during the loading screen.
-3. **Core rules.** Day/night, underground, rain/storm/snow, biome map with underground variants, Nether and End, altitude.
+3. **Core rules.** Day/night, underground, rain/storm/snow, biome map with underground variants, Nether and End, altitude. 🔶 Built in 0.3.0, with unit tests for the rules and underground cases. In-game test still to do.
 4. **Events and bosses.** Blood moon, Lycanites events, boss bars plus the mob map, the dragon fighting check.
 5. **Structures.** Spawner and block signature scanner, Lycanites themes, gem and spider caves, generic dungeons, towns, the singleplayer Recurrent Complex reader.
 6. **Config and polish.** JSON config with reload, commands, performance pass.
@@ -249,6 +249,7 @@ Exact entity IDs get checked in game (`/terramusic debug`).
 ## Decision log
 
 - 2026-11-15: Write a new mod instead of forking Musify or MusicEvents (see Background research).
+- 2026-11-15: Phase 3 rules built. Underground detection uses sunlight + solid cover with hysteresis (requested after MusicEvents played underground music at the bottom of a moated ocean village). Biome groups come from Forge biome tags, plus overrides: all `defiledlands:*` and `srparasites:biome_parasite` → evil; `iceandfire:glacier` → snow. As in Terraria, weather only replaces plain day/night music.
 - 2026-11-15: Phase 2 engine built. Voices are keyed by playlist, so slots that share the same tracks (e.g. spider cave and underground jungle) don't crossfade into each other, the way Terraria keys fades by track. Only 44.1 kHz files are accepted (all 74 are 44.1 kHz stereo). MusicEvents disabled in the claude instance for testing; old configs backed up to `config/terramusic-backup/`.
 - 2026-11-15: Phase 1 scaffold done. Removed the template's CurseForge/Modrinth publishing plugins (unused, and the newest needs Java 25).
 - 2026-11-15: Round 1 questions answered (see Decisions). Repo owner is `justinrissler` (no `jbrrissler` account exists on GitHub).

@@ -22,6 +22,8 @@ public final class ClientEvents {
 
     private final MusicEngine engine;
     private final List<ISound> records = new ArrayList<>();
+    private final ContextReader contextReader = new ContextReader();
+    private GameContext context = GameContext.menu();
     private int ticks;
     private boolean jukeboxNearby;
 
@@ -59,7 +61,8 @@ public final class ClientEvents {
         engine.setPaused(Settings.pauseWhenUnfocused && !Display.isActive());
 
         if (ticks++ % Math.max(1, Settings.resolveIntervalTicks) == 0) {
-            engine.setActiveSlot(SlotResolver.resolve(mc));
+            context = contextReader.read(mc);
+            engine.setActiveSlot(SlotResolver.resolve(context));
         }
     }
 
@@ -104,6 +107,13 @@ public final class ClientEvents {
             head.append(" | jukebox");
         }
         left.add(head.toString());
+        GameContext c = context;
+        if (c.inWorld) {
+            left.add(String.format("  biome %s (%s) | %s (sky %d, cover %d)",
+                    c.biomeId, c.group.name().toLowerCase(), c.underground ? "underground" : "surface", c.skyLight, c.cover));
+            left.add(String.format("  %s | %s | temp %.2f | time %d", c.day ? "day" : "night", c.weatherName(),
+                    c.temperature, c.timeOfDay));
+        }
         if (!"running".equals(engine.getStatus())) {
             left.add("  " + engine.getStatus());
         }
