@@ -23,3 +23,6 @@ build
 # other
 eclipse
 run
+
+# test/runtime logs
+logs
