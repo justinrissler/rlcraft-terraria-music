@@ -199,7 +199,7 @@ Exact entity IDs get checked in game (`/terramusic debug`).
 
 ## Phases
 
-1. **Scaffold.** Gradle template, an empty mod that loads in the instance, deploy task.
+1. **Scaffold.** ✅ Gradle template, an empty mod that loads in the instance, deploy task. Verified 2026-11-15: loads in the claude instance and finds 74 tracks.
 2. **Engine.** Mixer, voices, crossfade, re-pick on track end, volume sync, muting vanilla music, menu music, F3 debug lines.
 3. **Core rules.** Day/night, underground, rain/storm/snow, biome map with underground variants, Nether and End, altitude.
 4. **Events and bosses.** Blood moon, Lycanites events, boss bars plus the mob map, the dragon fighting check.
