@@ -174,7 +174,7 @@ Exact entity IDs get checked in game (`/terramusic debug`).
 
 ## Development setup
 
-- **Repo:** `jbrrissler/rlcraft-terraria-music` (private), cloned to `C:\Users\Justin\source\repos personal\rlcraft-terraria-music`
+- **Repo:** [`justinrissler/rlcraft-terraria-music`](https://github.com/justinrissler/rlcraft-terraria-music) (private), cloned to `C:\Users\Justin\source\repos personal\rlcraft-terraria-music`
 - **Toolchain:** Forge 1.12.2 using a modern template (CleanroomMC TemplateDevEnv / RetroFuturaGradle) so it builds on a current Gradle and JDK, with Java 8 output.
 - **Deploy:** a Gradle task copies the jar into the test instance `RLCraft n SIMPLE tomb n tmusic ME claude/mods` and disables the MusicEvents jar.
 - **Mod ID:** `terramusic` *(Q2)*
