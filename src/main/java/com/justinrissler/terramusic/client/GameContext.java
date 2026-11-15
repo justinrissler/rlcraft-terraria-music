@@ -15,6 +15,10 @@ public final class GameContext {
     public boolean underground;
     public int skyLight;
     public int cover;
+    /** Blocks below the surrounding ground (negative = above it), or {@link UndergroundDetector#NO_DEPTH}. */
+    public int groundDepth = UndergroundDetector.NO_DEPTH;
+    /** Standing on a sky island / floating structure. */
+    public boolean floating;
 
     /** World time within the day, 0..23999. */
     public long timeOfDay;

@@ -120,8 +120,11 @@ public final class ClientEvents {
         left.add(head.toString());
         GameContext c = context;
         if (c.inWorld) {
-            left.add(String.format("  biome %s (%s) | %s (sky %d, cover %d)",
-                    c.biomeId, c.group.name().toLowerCase(), c.underground ? "underground" : "surface", c.skyLight, c.cover));
+            left.add(String.format("  biome %s (%s) | %s (sky %d, cover %d, ground %s)%s",
+                    c.biomeId, c.group.name().toLowerCase(), c.underground ? "underground" : "surface", c.skyLight, c.cover,
+                    c.groundDepth == UndergroundDetector.NO_DEPTH ? "?"
+                            : c.groundDepth >= 0 ? c.groundDepth + " below" : -c.groundDepth + " above",
+                    c.floating ? " | floating island" : ""));
             left.add(String.format("  %s | %s | temp %.2f | time %d", c.day ? "day" : "night", c.weatherName(),
                     c.temperature, c.timeOfDay));
             if (c.bossSlot != null || c.mobEvent != null || c.bloodMoon) {

@@ -23,6 +23,10 @@ public enum BiomeGroup {
         OVERRIDES = Collections.unmodifiableMap(m);
     }
 
+    public static Map<String, BiomeGroup> overrides() {
+        return OVERRIDES;
+    }
+
     public static BiomeGroup of(Biome biome) {
         ResourceLocation id = biome.getRegistryName();
         if (id != null) {

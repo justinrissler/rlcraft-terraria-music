@@ -6,12 +6,14 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
-/** Entity ID → boss slot (the boss table in PLAN.md). Moves to the JSON config in phase 6. */
+/**
+ * Entity ID → boss slot (the boss table in PLAN.md). IDs verified against each mod's registration code;
+ * {@link com.justinrissler.terramusic.StartupChecks} also checks them against the game's registry at
+ * startup. Moves to the JSON config in phase 6.
+ */
 public final class BossTable {
 
     public static final Map<String, String> BOSSES;
-    /** Bosses that only count while awake and actually fighting (they often sleep in roosts). */
-    public static final Set<String> NEEDS_ENGAGEMENT;
     /** Boss bars whose name contains any of these (case-insensitive) don't trigger the Boss 1 fallback. */
     public static final Set<String> BOSS_BAR_EXCLUDES;
 
@@ -34,11 +36,6 @@ public final class BossTable {
         m.put("srparasites:sim_dragone", "boss_mechdusa");
         m.put("iceandfire:myrmex_queen", "boss_queen_slime");
         BOSSES = Collections.unmodifiableMap(m);
-
-        Set<String> engage = new HashSet<>();
-        engage.add("iceandfire:firedragon");
-        engage.add("iceandfire:icedragon");
-        NEEDS_ENGAGEMENT = Collections.unmodifiableSet(engage);
 
         Set<String> excludes = new HashSet<>();
         excludes.add("blight");

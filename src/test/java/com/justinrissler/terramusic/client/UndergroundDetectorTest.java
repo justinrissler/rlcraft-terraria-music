@@ -66,6 +66,44 @@ class UndergroundDetectorTest {
         assertFalse(settle(d, 6, 10));
     }
 
+    private static boolean settle(UndergroundDetector d, int sky, int cover, int depth) {
+        boolean result = false;
+        for (int i = 0; i < UndergroundDetector.CONFIRMATIONS + 1; i++) {
+            result = d.decide(sky, cover, depth);
+        }
+        return result;
+    }
+
+    @Test
+    void enclosedTreehouseIsSurface() {
+        // dark inside, thick wood/log walls and roof overhead, but 6 blocks above the forest floor
+        assertFalse(settle(new UndergroundDetector(), 0, 8, -6));
+    }
+
+    @Test
+    void floatingTowerIsSurface() {
+        assertFalse(settle(new UndergroundDetector(), 0, 10, -60));
+    }
+
+    @Test
+    void mountainCaveIsUnderground() {
+        // high up, but the mountain's surface is far above on most sides
+        assertTrue(settle(new UndergroundDetector(), 0, 16, 25));
+    }
+
+    @Test
+    void climbingAboveGroundLeavesUnderground() {
+        UndergroundDetector d = new UndergroundDetector();
+        settle(d, 0, 16, 20);
+        assertTrue(settle(d, 0, 16, 0), "level with the ground but still enclosed: keep underground");
+        assertFalse(settle(d, 0, 16, -3), "above the surrounding ground: surface");
+    }
+
+    @Test
+    void unknownDepthFallsBackToLightAndCover() {
+        assertTrue(settle(new UndergroundDetector(), 0, 16, UndergroundDetector.NO_DEPTH));
+    }
+
     @Test
     void brokenRoofLeavesUnderground() {
         UndergroundDetector d = new UndergroundDetector();

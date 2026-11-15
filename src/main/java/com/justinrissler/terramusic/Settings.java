@@ -15,14 +15,25 @@ public final class Settings {
     /** Music fades out while a jukebox record is playing within this many blocks. */
     public static double jukeboxRange = 64;
 
-    /** On the surface at or above this Y, play High Wind (mountain peaks) instead of day/night music. */
-    public static double highWindY = 140;
+    /** On the surface at or above this Y, play High Wind instead of day/night music (just under cloud height, 128). */
+    public static double highWindY = 124;
 
-    /** On the surface at or above this Y, play Aether (sky islands). */
-    public static double skyIslandY = 200;
+    /** At or above this Y, play Space Day / Space (Terraria's space layer). */
+    public static double spaceY = 192;
 
-    /** Mapped boss mobs within this many blocks play their boss music. */
-    public static double bossRange = 64;
+    /** Floating-island Aether music needs the ground at least this far below you... */
+    public static int floatingMinHeight = 30;
+    /** ...and you at or above this Y. */
+    public static int floatingMinY = 100;
+
+    /** A boss starts counting once you're within this many blocks of it horizontally, with line of sight... */
+    public static double bossEngageRange = 20;
+    /** ...and within this many blocks up/down (so a boss several floors away doesn't count). */
+    public static double bossEngageHeight = 8;
+    /** Once fighting, the fight continues while the boss can see you within this range (ranged fights, healing). */
+    public static double bossFightRange = 96;
+    /** Bosses further than this never count. */
+    public static double bossKeepRange = 128;
 
     /**
      * Any other boss bar on screen plays the Boss 1 fallback. In RLCraft that includes Lycanites rare

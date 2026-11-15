@@ -13,7 +13,7 @@ import com.justinrissler.terramusic.Settings;
  *   <li>Overworld surface only: Lycanites mob event → invasion music; blood moon at night → Eerie.
  *   The blood moon also needs it to be night by the clock, so dawn ends it even if you sleep through.</li>
  *   <li>Underground → the biome's underground version, else plain underground</li>
- *   <li>Surface: sky islands → biome music (evil, snow/snowing, desert/sandstorm, jungle, mushroom, ocean)
+ *   <li>Surface: floating island → Aether; space height → Space Day / Space; then biome music (evil, snow/snowing, desert/sandstorm, jungle, mushroom, ocean)
  *   → weather (storm, rain / morning rain) → high wind → day / night</li>
  * </ol>
  * As in Terraria, weather only replaces the plain day/night music; biomes with their own music keep it.
@@ -70,8 +70,11 @@ public final class SlotResolver {
                     return "underground";
             }
         }
-        if (c.y >= Settings.skyIslandY) {
+        if (c.floating) {
             return "aether";
+        }
+        if (c.y >= Settings.spaceY) {
+            return c.day ? "space_day" : "space";
         }
         switch (c.group) {
             case EVIL:

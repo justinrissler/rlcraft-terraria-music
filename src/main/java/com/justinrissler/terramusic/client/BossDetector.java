@@ -14,29 +14,39 @@ import net.minecraft.util.ResourceLocation;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 /**
- * Finds the boss that should be playing music, if any.
+ * Finds the boss that should be playing music, if any. A boss only counts while you're fighting it or
+ * about to:
  *
- * <ol>
- *   <li>The closest mapped boss mob within range ({@link BossTable}). Tamed mobs and dead bodies never
- *   count. Dragons only count while awake and fighting: you swung at it recently, it's taking damage
- *   close to you, or it's breathing fire while it can see you. Once engaged it stays engaged for a while,
- *   so music doesn't drop out mid-fight when it flies off for a moment.</li>
- *   <li>Otherwise, any vanilla-style boss bar on screen (Lycanites bosses and rares, Wither, Ender Dragon,
- *   other mods' bosses) plays the Boss 1 fallback, unless its name matches an exclude.</li>
- * </ol>
+ * <ul>
+ *   <li>you swung at it in the last 30 s, or</li>
+ *   <li>it's taking damage close to you (your arrows, pets, ...), or</li>
+ *   <li>you've reached it: within {@link Settings#bossEngageRange} blocks across and
+ *   {@link Settings#bossEngageHeight} up/down (so a golem several floors up doesn't count), with line of
+ *   sight, or</li>
+ *   <li>(dragons) it's breathing fire while it can see you.</li>
+ * </ul>
+ *
+ * <p>Once fighting, it carries on while the boss can still see you within {@link Settings#bossFightRange}
+ * (ranged fights, backing off to heal, a dragon circling), and ends {@link #STICKY_TICKS} after it loses
+ * sight of you, or once you're past {@link Settings#bossKeepRange}. Sleeping dragons, tamed mobs and Ice
+ * and Fire's dead dragon bodies never count.
+ *
+ * <p>If no mapped boss is in a fight, any other vanilla-style boss bar on screen plays the Boss 1
+ * fallback, except bars belonging to a mapped boss you aren't fighting, or matching an exclude.
  */
 public final class BossDetector {
 
-    /** How long a dragon stays "engaged" after the last fighting sign, in ticks. */
-    private static final int ENGAGED_TICKS = 20 * 20;
-    /** How recently you must have hit a dragon for that to count, in ticks. */
-    private static final int RECENT_HIT_TICKS = 20 * 30;
+    /** How long a fight lasts after the last sign of it, in ticks. */
+    private static final int STICKY_TICKS = 30 * 20;
+    /** How recently you must have swung at a boss for that to count, in ticks. */
+    private static final int RECENT_HIT_TICKS = 30 * 20;
 
     public static final class Result {
         public final String slot;
@@ -48,68 +58,12 @@ public final class BossDetector {
         }
     }
 
-    private final Map<Integer, Long> engagedUntil = new HashMap<>();
+    private final Map<Integer, Long> fightingUntil = new HashMap<>();
+    private final Map<Class<?>, Method[]> methods = new HashMap<>();
     private int lastAttackedId = -1;
-    private long lastAttackTime;
-    private final Map<Class<?>, Method[]> dragonMethods = new HashMap<>();
+    private long lastAttackTime = Long.MIN_VALUE / 2; // far past, without overflowing "now - lastAttackTime"
     private Field bossInfoMap;
     private boolean bossInfoMapFailed;
-
-    public Result detect(Minecraft mc) {
-        EntityPlayer player = mc.player;
-        if (mc.world == null || player == null) {
-            engagedUntil.clear();
-            return null;
-        }
-        long now = mc.world.getTotalWorldTime();
-        engagedUntil.values().removeIf(until -> until < now);
-
-        double range2 = Settings.bossRange * Settings.bossRange;
-        Entity best = null;
-        String bestSlot = null;
-        double bestDist = Double.MAX_VALUE;
-        for (Entity e : mc.world.loadedEntityList) {
-            if (!(e instanceof EntityLivingBase) || e == player || !e.isEntityAlive()) {
-                continue;
-            }
-            ResourceLocation key = EntityList.getKey(e);
-            if (key == null) {
-                continue;
-            }
-            String id = key.toString();
-            String slot = BossTable.BOSSES.get(id);
-            if (slot == null) {
-                continue;
-            }
-            double d2 = e.getDistanceSq(player);
-            if (d2 > range2 || d2 >= bestDist) {
-                continue;
-            }
-            if (e instanceof EntityTameable && ((EntityTameable) e).isTamed()) {
-                continue;
-            }
-            if (isDeadBody(e)) {
-                continue;
-            }
-            if (BossTable.NEEDS_ENGAGEMENT.contains(id) && !isEngaged(e, player, d2, now)) {
-                continue;
-            }
-            best = e;
-            bestSlot = slot;
-            bestDist = d2;
-        }
-        if (best != null) {
-            return new Result(bestSlot, EntityList.getKey(best) + String.format(" %.0fm", Math.sqrt(bestDist)));
-        }
-
-        if (Settings.bossBarFallback) {
-            String bar = visibleBossBar(mc);
-            if (bar != null) {
-                return new Result("boss", "boss bar \"" + bar + "\"");
-            }
-        }
-        return null;
-    }
 
     /**
      * Records that the player swung at an entity. Fed from Forge's AttackEntityEvent, which fires on the
@@ -120,35 +74,97 @@ public final class BossDetector {
         lastAttackTime = worldTime;
     }
 
-    private boolean isEngaged(Entity dragon, EntityPlayer player, double dist2, long now) {
-        Method[] m = dragonMethods(dragon.getClass());
-        if (call(m[0], dragon)) { // sleeping
-            engagedUntil.remove(dragon.getEntityId());
+    public Result detect(Minecraft mc) {
+        EntityPlayer player = mc.player;
+        if (mc.world == null || player == null) {
+            fightingUntil.clear();
+            return null;
+        }
+        long now = mc.world.getTotalWorldTime();
+        fightingUntil.values().removeIf(until -> until < now);
+
+        double keep2 = Settings.bossKeepRange * Settings.bossKeepRange;
+        Entity best = null;
+        String bestSlot = null;
+        double bestDist = Double.MAX_VALUE;
+        List<String> idleBossNames = new ArrayList<>();
+        for (Entity e : mc.world.loadedEntityList) {
+            if (!(e instanceof EntityLivingBase) || e == player || !e.isEntityAlive()) {
+                continue;
+            }
+            ResourceLocation key = EntityList.getKey(e);
+            String slot = key == null ? null : BossTable.BOSSES.get(key.toString());
+            if (slot == null) {
+                continue;
+            }
+            double d2 = e.getDistanceSq(player);
+            if (d2 > keep2 || (e instanceof EntityTameable && ((EntityTameable) e).isTamed()) || isDeadBody(e)) {
+                continue;
+            }
+            if (!isFighting((EntityLivingBase) e, player, d2, now)) {
+                idleBossNames.add(e.getDisplayName().getUnformattedText().toLowerCase(Locale.ROOT));
+                continue;
+            }
+            if (d2 < bestDist) {
+                best = e;
+                bestSlot = slot;
+                bestDist = d2;
+            }
+        }
+        if (best != null) {
+            return new Result(bestSlot, EntityList.getKey(best) + String.format(" %.0fm", Math.sqrt(bestDist)));
+        }
+
+        if (Settings.bossBarFallback) {
+            String bar = visibleBossBar(mc, idleBossNames);
+            if (bar != null) {
+                return new Result("boss", "boss bar \"" + bar + "\"");
+            }
+        }
+        return null;
+    }
+
+    private boolean isFighting(EntityLivingBase boss, EntityPlayer player, double dist2, long now) {
+        int id = boss.getEntityId();
+        Method[] m = methods(boss.getClass());
+        if (call(m[0], boss)) { // sleeping
+            fightingUntil.remove(id);
             return false;
         }
-        // You swung at it recently
-        boolean hitRecently = lastAttackedId == dragon.getEntityId() && now - lastAttackTime < RECENT_HIT_TICKS;
-        // It's taking damage close to you (your arrows, your wolves, ...)
-        boolean hurtNearby = dist2 < 32 * 32 && ((EntityLivingBase) dragon).hurtTime > 0;
-        // It's breathing fire while it can see you
-        boolean breathingAtYou = dist2 < 48 * 48 && call(m[1], dragon) && player.canEntityBeSeen(dragon);
-        if (hitRecently || hurtNearby || breathingAtYou) {
-            engagedUntil.put(dragon.getEntityId(), now + ENGAGED_TICKS);
+        boolean wasFighting = fightingUntil.containsKey(id);
+
+        boolean swungAtIt = lastAttackedId == id && now - lastAttackTime < RECENT_HIT_TICKS;
+        boolean hurtNearby = boss.hurtTime > 0 && dist2 < 32 * 32;
+        boolean sign = swungAtIt || hurtNearby;
+        if (!sign) {
+            double dy = Math.abs(boss.posY - player.posY);
+            double dx = boss.posX - player.posX;
+            double dz = boss.posZ - player.posZ;
+            double horizontal2 = dx * dx + dz * dz;
+            double fight2 = Settings.bossFightRange * Settings.bossFightRange;
+            double engage2 = Settings.bossEngageRange * Settings.bossEngageRange;
+            boolean reachedIt = horizontal2 <= engage2 && dy <= Settings.bossEngageHeight;
+            boolean breathing = dist2 < 64 * 64 && call(m[1], boss);
+            boolean stillInFight = wasFighting && dist2 <= fight2;
+            if (reachedIt || breathing || stillInFight) {
+                sign = player.canEntityBeSeen(boss);
+            }
+        }
+        if (sign) {
+            fightingUntil.put(id, now + STICKY_TICKS);
             return true;
         }
-        Long until = engagedUntil.get(dragon.getEntityId());
-        return until != null && until >= now;
+        return wasFighting; // within the sticky window after the last sign
     }
 
     /** Ice and Fire leaves dragon bodies around as entities after they die. */
     private boolean isDeadBody(Entity e) {
-        Method[] m = dragonMethods(e.getClass());
-        return call(m[2], e);
+        return call(methods(e.getClass())[2], e);
     }
 
     /** {isSleeping, isBreathingFire, isModelDead}, each null if the class doesn't have it. */
-    private Method[] dragonMethods(Class<?> cls) {
-        return dragonMethods.computeIfAbsent(cls, c -> new Method[]{
+    private Method[] methods(Class<?> cls) {
+        return methods.computeIfAbsent(cls, c -> new Method[]{
                 find(c, "isSleeping"), find(c, "isBreathingFire"), find(c, "isModelDead")});
     }
 
@@ -172,32 +188,36 @@ public final class BossDetector {
         }
     }
 
-    /** Name of the first boss bar on screen that isn't excluded, or null. */
-    private String visibleBossBar(Minecraft mc) {
+    /**
+     * Name of the first boss bar on screen that isn't excluded and doesn't belong to a mapped boss you
+     * aren't fighting (so an idle golem's bar doesn't sneak in Boss 1), or null.
+     */
+    private String visibleBossBar(Minecraft mc, List<String> idleBossNames) {
         Map<?, ?> bars = bossBars(mc);
         if (bars == null || bars.isEmpty()) {
             return null;
         }
-        Iterator<?> it = bars.values().iterator();
-        while (it.hasNext()) {
-            Object o = it.next();
+        for (Object o : bars.values()) {
             if (!(o instanceof BossInfoClient)) {
                 continue;
             }
             String name = ((BossInfoClient) o).getName().getUnformattedText();
             String lower = name.toLowerCase(Locale.ROOT);
-            boolean excluded = false;
-            for (String ex : BossTable.BOSS_BAR_EXCLUDES) {
-                if (lower.contains(ex)) {
-                    excluded = true;
-                    break;
-                }
+            if (matchesAny(lower, BossTable.BOSS_BAR_EXCLUDES) || matchesAny(lower, idleBossNames)) {
+                continue;
             }
-            if (!excluded) {
-                return name;
-            }
+            return name;
         }
         return null;
+    }
+
+    private static boolean matchesAny(String barName, Iterable<String> names) {
+        for (String n : names) {
+            if (!n.isEmpty() && (barName.contains(n) || n.contains(barName))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The boss overlay's private bar map, found by type so it works with any mappings. */

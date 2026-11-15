@@ -86,14 +86,14 @@ Builds an immutable `Context`:
 | Field | Source |
 |---|---|
 | dimension, biome, biome tags | client world, Forge `BiomeDictionary` |
-| underground | sunlight + overhead cover, never elevation. Underground = sky light ≤ 4 **and** ≥ 4 opaque solid blocks overhead (leaves, glass and water don't count). Leaves when sky light ≥ 8 or cover ≤ 2, and a change has to hold ~1 s. So a moated village below sea level (open sky), the ocean floor (water isn't cover) and houses (thin roof) stay on surface music. |
-| altitude band | surface Y ≥ 140 → High Wind, Y ≥ 200 → Aether (`Settings.highWindY` / `skyIslandY`) |
+| underground | sunlight + overhead cover + depth below the surrounding ground, never elevation alone. Underground = sky light ≤ 4 **and** ≥ 4 opaque solid blocks overhead (leaves, glass and water don't count) **and** ≥ 2 blocks below the median natural ground level 20 blocks out in 8 directions (trunks, leaves and plants skipped). Leaves when sky light ≥ 8, cover ≤ 2, or 2+ blocks above that ground, and a change has to hold ~1 s. So a moated village below sea level (open sky), the ocean floor (water isn't cover), houses (thin roof), treehouses and floating towers (above the ground around them) stay on surface music. Caves inside mountains still count. Cave mouths on slopes may switch a little later. |
+| altitude band | surface Y ≥ 124 (just under the clouds) → High Wind; Y ≥ 192 → Space Day / Space; standing on a floating island (solid non-wood block, 12+ blocks of air under it, ground 30+ blocks below, Y ≥ 100) → Aether at any height |
 | time of day | `worldTime % 24000`, recalculated every time, so sleeping or skipping time works automatically |
 | rain / thunder / snowing | rain/thunder strength, plus whether precipitation falls in this biome and the temperature at the player (both through Serene Seasons' own helpers when it's installed, so winter snow matches what's on screen). Below 0.15 = snow. |
 | season | Serene Seasons API, if it's loaded |
 | blood moon | Bloodmoon client handler (optional, loaded by reflection) |
 | Lycanites mob event | Lycanites client world data (optional) |
-| boss | vanilla boss bars on screen (`GuiBossOverlay`) plus a configured list of mob types within range, checking that it's fighting (for dragons) |
+| boss | a configured list of mob types you're fighting or about to fight (see Boss mapping), plus vanilla boss bars on screen (`GuiBossOverlay`) as a fallback |
 | structure | signature scan, see below |
 | town | villagers nearby plus village blocks; in singleplayer, Recurrent Complex town locations (optional) |
 
@@ -132,7 +132,8 @@ Menu: Title Screen / Alternate Title.
 | rain | surface rain (not snowy/desert) | Rain; Morning Rain early in the day |
 | storm | thunderstorm on surface | Storm |
 | high_wind | very high altitude / mountain peaks | High Wind |
-| aether | sky-island height / floating islands | Aether |
+| aether | floating islands / floating structures | Aether |
+| space_day / space | Y ≥ 192 (day / night) | Space Day / Space |
 | ice / ice_ug | snowy biome or snowing / underground | Ice / Underground Ice |
 | desert / desert_ug | desert & mesa / underground | Desert / Underground Desert |
 | sandstorm | "rain" while in a desert | Sandstorm |
@@ -158,7 +159,7 @@ Menu: Title Screen / Alternate Title.
 
 ### Boss mapping
 
-Dragons only count while awake and fighting: you swung at it in the last 30 s (Forge's client-side attack event), it's taking damage within 32 blocks, or it's breathing fire within 48 blocks while it can see you. That then holds for 20 s. (0.4.1 fix: 0.4.0 used vanilla's last-attacked record, which the client never fills in, and a "you got hurt nearby" sign that fired from unrelated damage.) Tamed mobs and Ice and Fire's dead dragon bodies never count. Blights, Champions and Infernal Mobs never count, since they don't use vanilla boss bars. Lycanites rare variants (e.g. Lunar Grue) do show boss bars, so they get the Boss 1 fallback (`Settings.bossBarFallback`, with a name-exclude list). Boss music plays anywhere, underground included. `/terramusic nearby` lists mob IDs within 48 blocks for adding more bosses.
+**Every boss only counts while you're fighting it or about to** (0.4.2): you swung at it in the last 30 s (Forge's client-side attack event), it's taking damage within 32 blocks, you've reached it (within 20 blocks across and 8 up/down, with line of sight, so a golem several floors up doesn't count), or (dragons) it's breathing fire within 64 blocks while it can see you. The fight then continues while the boss can still see you within 96 blocks, which covers ranged fights and backing off to heal. It ends 30 s after the boss loses sight of you, or past 128 blocks. Sleeping dragons never count. Boss bars of mapped bosses you aren't fighting are ignored by the fallback. Tamed mobs and Ice and Fire's dead dragon bodies never count. Blights, Champions and Infernal Mobs never count, since they don't use vanilla boss bars. Lycanites rare variants (e.g. Lunar Grue) do show boss bars, so they get the Boss 1 fallback (`Settings.bossBarFallback`, with a name-exclude list). Boss music plays anywhere, underground included. `/terramusic nearby` lists mob IDs within 48 blocks for adding more bosses.
 
 | Entity | Track |
 |---|---|
@@ -220,7 +221,7 @@ Events play on the overworld surface only, like Terraria's invasions, and take p
 2. **Engine.** Mixer, voices, crossfade, re-pick on track end, volume sync, muting vanilla music, menu music, F3 debug lines. ✅ Built in 0.2.0, with unit tests passing on the real tracks. Verified in game 2026-11-15. Also added early: a stand-in day/night switch, `/terramusic force|fade|skip|status|slots|reload`, and title music during the loading screen.
 3. **Core rules.** Day/night, underground, rain/storm/snow, biome map with underground variants, Nether and End, altitude. ✅ Built in 0.3.0, with unit tests for the rules and underground cases. Verified in game 2026-11-15, except the Nether and End.
 4. **Events and bosses.** Blood moon, Lycanites events, boss bars plus the mob map, the dragon fighting check. 🔶 Built in 0.4.0, with unit tests. In-game test still to do.
-5. **Structures.** Spawner and block signature scanner, Lycanites themes, gem and spider caves, generic dungeons, towns, the singleplayer Recurrent Complex reader.
+5. **Structures.** Spawner and block signature scanner, Lycanites themes, gem and spider caves, generic dungeons (including Battle Towers: Dungeon music inside, Golem only once you reach him), towns, the singleplayer Recurrent Complex reader.
 6. **Config and polish.** JSON config with reload, commands, performance pass.
 7. **Playtest.** Go through the scenario checklist below, then tune.
 
@@ -266,6 +267,7 @@ Events play on the overworld surface only, like Terraria's invasions, and take p
 ## Decision log
 
 - 2026-11-15: Write a new mod instead of forking Musify or MusicEvents (see Background research).
+- 2026-11-15: 0.4.2 after in-game feedback. Boss IDs verified from each mod's registration bytecode, and checked against the game registry at startup (also writes `config/terramusic/entity-ids.txt`). All bosses now need a fight (the Golem played from floors away). Fights survive distance while the boss can see you. Underground also needs depth below the surrounding ground (treehouse and floating tower played underground music). High Wind moved to cloud height. Space Day/Space added at Y ≥ 192, and Aether moved to real floating islands (Aether had replaced Space entirely).
 - 2026-11-15: Phase 4 built. Bloodmoon and Lycanites are read through reflection from their client-side state, so neither is required. Boss bars are read from the vanilla overlay (works with the HUD hidden). Myrmex Queen → Queen Slime and Assimilated Ender Dragon → Mechdusa are proposals for the "extra bosses" answer.
 - 2026-11-15: Phase 3 rules built. Underground detection uses sunlight + solid cover with hysteresis (requested after MusicEvents played underground music at the bottom of a moated ocean village). Biome groups come from Forge biome tags, plus overrides: all `defiledlands:*` and `srparasites:biome_parasite` → evil; `iceandfire:glacier` → snow. As in Terraria, weather only replaces plain day/night music.
 - 2026-11-15: Phase 2 engine built. Voices are keyed by playlist, so slots that share the same tracks (e.g. spider cave and underground jungle) don't crossfade into each other, the way Terraria keys fades by track. Only 44.1 kHz files are accepted (all 74 are 44.1 kHz stereo). MusicEvents disabled in the claude instance for testing; old configs backed up to `config/terramusic-backup/`.

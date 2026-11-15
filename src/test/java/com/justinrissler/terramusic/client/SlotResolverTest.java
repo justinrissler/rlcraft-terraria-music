@@ -144,13 +144,28 @@ class SlotResolverTest {
     @Test
     void altitude() {
         GameContext c = surface(BiomeGroup.DEFAULT, true);
-        c.y = 150;
+        c.y = 120;
+        assertEquals("day", SlotResolver.resolve(c));
+        c.y = 126; // just under the clouds
         assertEquals("high_wind", SlotResolver.resolve(c));
-        c.y = 210;
-        assertEquals("aether", SlotResolver.resolve(c));
+        c.y = 200;
+        assertEquals("space_day", SlotResolver.resolve(c));
+        c.day = false;
+        assertEquals("space", SlotResolver.resolve(c));
         // rain on a peak plays rain, not wind
-        c.y = 150;
+        c.day = true;
+        c.y = 130;
         c.worldRaining = c.rainingHere = true;
         assertEquals("rain", SlotResolver.resolve(c));
+    }
+
+    @Test
+    void floatingIslandPlaysAetherAtAnyHeight() {
+        GameContext c = surface(BiomeGroup.DEFAULT, true);
+        c.floating = true;
+        c.y = 140;
+        assertEquals("aether", SlotResolver.resolve(c));
+        c.y = 220;
+        assertEquals("aether", SlotResolver.resolve(c), "an island in space is still an island");
     }
 }
