@@ -101,24 +101,39 @@ All mod hooks are optional and fail quietly, so the mod still works if a mod is 
 
 ### 3. Structure and cave detection (client-only)
 
-- **Spawners:** count `TileEntityMobSpawner` in the loaded chunks near the player. That's cheap, because chunks keep a list of their tile entities, and the client knows each spawner's mob type.
-- **Block signatures:** a rate-limited sampled scan, spread over several ticks, of a box around the player that counts configured blocks. Examples:
-  - Lycanites themes: `lycanitesmobs:aberrant*` → aberrant, shadow / ashen / demonic / lush / desert / stream blocks
-  - Gem caves (Quark crystal caves): count of `quark:crystal` blocks
-  - Spider caves: `minecraft:web` count + spider/cave_spider spawners
-  - Doomlike / Roguelike: spawner density + mossy/stone brick mix
-- **Singleplayer extra (on):** read the integrated server's Recurrent Complex structure data to get names and bounding boxes. This works on existing worlds, unlike Musify's CSV. It switches itself off on multiplayer servers.
-- Results are cached for a short time, and a structure has to stay detected a little while before it switches the music, so walking along a dungeon wall doesn't flicker between tracks.
+Built in 0.5.0. A scan runs about once a second:
+
+- **Spawners:** `TileEntityMobSpawner` from the loaded tile entities within 24 blocks across and 12 up/down, with each spawner's mob read from its data (spider / cave spider spawners counted separately).
+- **Block sample:** every other block on each axis in a box 16 out and 10 up/down (about 3,000 checks). Counts:
+  - Lycanites dungeon blocks by theme (`<theme>stone*`, `<theme>crystal`)
+  - `quark:crystal`
+  - cobwebs
+  - Nether bricks
+  - purpur / end stone bricks
+  - mossy cobblestone / stone bricks
+- **Villagers** within 32 blocks, including mod villagers that extend vanilla's.
+- **What each match plays** (first match wins; counts are sampled blocks, about 1 in 8):
+  1. Lycanites theme blocks ≥ 8 → Aberrant: Martian Madness; Lush: Lihzahrd; any other theme: Dungeon
+  2. End city blocks ≥ 12 in the End → End MegaCity (Empress of Light)
+  3. Nether bricks ≥ 16 in the Nether → Nether City (Torch God)
+  4. Quark crystals ≥ 4 → gem cave (Underground Hallow)
+  5. Underground with cobwebs ≥ 10, or ≥ 4 plus a spider spawner → spider cave (Underground Jungle)
+  6. 2+ spawners, or a spawner with dungeon blocks around it → Dungeon
+  7. 2+ villagers → Town Day / Town Night
+- **Singleplayer extra:** Recurrent Complex's own record of generated structures (name and bounding box) is read on the built-in server's thread. Names map by pattern (`StructureNames`): towns, Nether City, End MegaCity, Mayan temples → Lihzahrd, dungeons, towers, temples, cathedrals and spawner rooms. Loot rooms, decorations and trees are ignored. It works on existing worlds, and switches itself off on multiplayer servers.
+- **No flicker:** a new structure has to be seen 2 scans in a row, and the current one is kept until it's been missing for 3 scans.
+- **Remembered dungeons:** dungeon-like areas are kept for the session, per dimension, so breaking the spawners doesn't end the music while the dungeon's blocks are still around. They're forgotten when you leave the world.
 
 ### 4. Slot resolver (priority order, highest first)
 
-1. **Boss** — mapped mob, else Boss 1 fallback
-2. **Event** — blood moon (night only), Lycanites mob events
-3. **Structure** — specific dungeon or Lycanites theme, then generic Dungeon, gem cave, spider cave
-4. **Town** — Town Day / Town Night
-5. **Biome**, surface or underground variant, plus snow overrides
-6. **Surface weather** — rain, storm, sandstorm, high wind
-7. **Default** — Day pool / Night / Underground pool (Nether and End have their own defaults)
+1. **Boss**: a mapped mob you're fighting, else the Boss 1 fallback
+2. **Event** (overworld surface): Lycanites mob events, then the blood moon (night only)
+3. **Structure** (any dimension): Nether City / End MegaCity / Lycanites theme, then Dungeon, then gem cave / spider cave
+4. **Town**: Town Day / Town Night
+5. **Dimension defaults**: Nether → Underworld, End → Graveyard
+6. **Biome**: surface or underground variant, plus snow overrides, floating island → Aether, space height → Space
+7. **Surface weather**: rain, storm, sandstorm, then high wind
+8. **Default**: Day pool / Night / Underground pool
 
 Menu: Title Screen / Alternate Title.
 
@@ -221,7 +236,7 @@ Events play on the overworld surface only, like Terraria's invasions, and take p
 2. **Engine.** Mixer, voices, crossfade, re-pick on track end, volume sync, muting vanilla music, menu music, F3 debug lines. ✅ Built in 0.2.0, with unit tests passing on the real tracks. Verified in game 2026-11-15. Also added early: a stand-in day/night switch, `/terramusic force|fade|skip|status|slots|reload`, and title music during the loading screen.
 3. **Core rules.** Day/night, underground, rain/storm/snow, biome map with underground variants, Nether and End, altitude. ✅ Built in 0.3.0, with unit tests for the rules and underground cases. Verified in game 2026-11-15, except the Nether and End.
 4. **Events and bosses.** Blood moon, Lycanites events, boss bars plus the mob map, the dragon fighting check. ✅ Built in 0.4.0–0.4.2, with unit tests. Verified in game 2026-11-15; startup check confirmed all 15 boss IDs exist. Known: parts of a floating dungeon tower (ledges, near the bottom) play Aether until phase 5's structure detection, which outranks altitude, puts Dungeon music there.
-5. **Structures.** Spawner and block signature scanner, Lycanites themes, gem and spider caves, generic dungeons (including Battle Towers: Dungeon music inside, Golem only once you reach him), towns, the singleplayer Recurrent Complex reader.
+5. **Structures.** Spawner and block signature scanner, Lycanites themes, gem and spider caves, generic dungeons (including Battle Towers: Dungeon music inside, Golem only once you reach him), towns, the singleplayer Recurrent Complex reader. 🔶 Built in 0.5.0, with unit tests for names, classification, debounce, remembered dungeons and priorities. In-game test still to do.
 6. **Config and polish.** JSON config with reload, commands, performance pass.
 7. **Playtest.** Go through the scenario checklist below, then tune.
 
@@ -267,6 +282,7 @@ Events play on the overworld surface only, like Terraria's invasions, and take p
 ## Decision log
 
 - 2026-11-15: Write a new mod instead of forking Musify or MusicEvents (see Background research).
+- 2026-11-15: Phase 5 built. Lycanites themes other than Aberrant and Lush play Dungeon, and Vespid hives have no structure music (both easy to change in phase 6). Town music sits above biome music, as the plan's priority order says (Terraria arguably ranks some biomes above towns). Fixed while testing: the Nether/End defaults now come after structures, so Nether City and End MegaCity can play there.
 - 2026-11-15: 0.4.2 after in-game feedback. Boss IDs verified from each mod's registration bytecode, and checked against the game registry at startup (also writes `config/terramusic/entity-ids.txt`). All bosses now need a fight (the Golem played from floors away). Fights survive distance while the boss can see you. Underground also needs depth below the surrounding ground (treehouse and floating tower played underground music). High Wind moved to cloud height. Space Day/Space added at Y ≥ 192, and Aether moved to real floating islands (Aether had replaced Space entirely).
 - 2026-11-15: Phase 4 built. Bloodmoon and Lycanites are read through reflection from their client-side state, so neither is required. Boss bars are read from the vanilla overlay (works with the HUD hidden). Myrmex Queen → Queen Slime and Assimilated Ender Dragon → Mechdusa are proposals for the "extra bosses" answer.
 - 2026-11-15: Phase 3 rules built. Underground detection uses sunlight + solid cover with hysteresis (requested after MusicEvents played underground music at the bottom of a moated ocean village). Biome groups come from Forge biome tags, plus overrides: all `defiledlands:*` and `srparasites:biome_parasite` → evil; `iceandfire:glacier` → snow. As in Terraria, weather only replaces plain day/night music.

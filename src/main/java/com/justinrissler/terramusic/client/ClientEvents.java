@@ -127,6 +127,9 @@ public final class ClientEvents {
                     c.floating ? " | floating island" : ""));
             left.add(String.format("  %s | %s | temp %.2f | time %d", c.day ? "day" : "night", c.weatherName(),
                     c.temperature, c.timeOfDay));
+            if (c.structureSlot != null) {
+                left.add("  structure: " + c.structureSlot + " (" + c.structureReason + ")");
+            }
             if (c.bossSlot != null || c.mobEvent != null || c.bloodMoon) {
                 StringBuilder ev = new StringBuilder(" ");
                 if (c.bossSlot != null) {

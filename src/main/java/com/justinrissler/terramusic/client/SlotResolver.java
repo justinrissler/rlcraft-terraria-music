@@ -1,17 +1,20 @@
 package com.justinrissler.terramusic.client;
 
 import com.justinrissler.terramusic.Settings;
+import com.justinrissler.terramusic.client.structures.StructureNames;
 
 /**
  * Decides which slot should be playing, from a {@link GameContext}. Pure function, so the rules are unit
  * tested.
  *
- * <p>Rules, highest priority first (phase 5 adds structures and towns between events and biomes):
+ * <p>Rules, highest priority first:
  * <ol>
  *   <li>Boss (anywhere, underground too)</li>
- *   <li>Nether → underworld; End → end</li>
  *   <li>Overworld surface only: Lycanites mob event → invasion music; blood moon at night → Eerie.
  *   The blood moon also needs it to be night by the clock, so dawn ends it even if you sleep through.</li>
+ *   <li>Structures, special caves and towns (any dimension): Nether City, End MegaCity, Lycanites dungeons,
+ *   dungeons, crystal and spider caves, Town Day / Town Night</li>
+ *   <li>Nether → underworld; End → end</li>
  *   <li>Underground → the biome's underground version, else plain underground</li>
  *   <li>Surface: floating island → Aether; space height → Space Day / Space; then biome music (evil, snow/snowing, desert/sandstorm, jungle, mushroom, ocean)
  *   → weather (storm, rain / morning rain) → high wind → day / night</li>
@@ -38,12 +41,6 @@ public final class SlotResolver {
         if (c.bossSlot != null) {
             return c.bossSlot;
         }
-        if (c.dimension == NETHER) {
-            return "underworld";
-        }
-        if (c.dimension == END) {
-            return "end";
-        }
         // Events play on the overworld surface, as Terraria's invasions and blood moon do
         if (c.dimension == OVERWORLD && !c.underground) {
             String event = EventMapping.slotFor(c.mobEvent);
@@ -53,6 +50,19 @@ public final class SlotResolver {
             if (c.bloodMoon && !c.day) {
                 return "blood_moon";
             }
+        }
+        // Structures, special caves and towns (any dimension, above and below ground)
+        if (c.structureSlot != null) {
+            if (StructureNames.TOWN.equals(c.structureSlot)) {
+                return c.day ? "town_day" : "town_night";
+            }
+            return c.structureSlot;
+        }
+        if (c.dimension == NETHER) {
+            return "underworld";
+        }
+        if (c.dimension == END) {
+            return "end";
         }
         if (c.underground) {
             switch (c.group) {

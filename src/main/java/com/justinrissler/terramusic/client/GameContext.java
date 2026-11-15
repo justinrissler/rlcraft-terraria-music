@@ -44,6 +44,11 @@ public final class GameContext {
     /** What triggered the boss music (entity id + distance, or boss bar name), for F3. */
     public String bossSource;
 
+    /** Structure / special-cave slot, {@code "town"}, or null. */
+    public String structureSlot;
+    /** Why (structure name, spawner count, blocks...), for F3. */
+    public String structureReason;
+
     public static GameContext menu() {
         return new GameContext();
     }

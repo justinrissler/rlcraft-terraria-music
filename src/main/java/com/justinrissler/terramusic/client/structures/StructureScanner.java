@@ -1,0 +1,196 @@
+package com.justinrissler.terramusic.client.structures;
+
+import net.minecraft.block.Block;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.passive.EntityVillager;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.tileentity.TileEntityMobSpawner;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+
+import java.util.IdentityHashMap;
+import java.util.Map;
+
+/**
+ * Client-side scan of the area around the player for things that identify structures and special
+ * caves: spawners (from the loaded tile entities, which is cheap), a sampled box of blocks, and villagers.
+ * Works on any server, since it only uses what the client can see.
+ */
+public final class StructureScanner {
+
+    /** Spawners count within this many blocks horizontally... */
+    static final int SPAWNER_RADIUS = 24;
+    /** ...and this many up/down. */
+    static final int SPAWNER_HEIGHT = 12;
+    /** Block sampling box: this many blocks out horizontally... */
+    static final int BLOCK_RADIUS = 16;
+    /** ...and this many up/down. */
+    static final int BLOCK_HEIGHT = 10;
+    /** Sample every Nth block on each axis. */
+    static final int STEP = 2;
+    static final int VILLAGER_RADIUS = 32;
+
+    private enum Kind {
+        NONE, CRYSTAL, WEB, NETHER_BRICK, END_CITY, DUNGEON, THEME
+    }
+
+    private final Map<Block, Kind> kinds = new IdentityHashMap<>();
+    private final Map<Block, ScanResult.Theme> themeOf = new IdentityHashMap<>();
+
+    public ScanResult scan(World world, BlockPos center) {
+        ScanResult r = new ScanResult();
+        scanSpawners(world, center, r);
+        scanBlocks(world, center, r);
+        scanVillagers(world, center, r);
+        return r;
+    }
+
+    private void scanSpawners(World world, BlockPos c, ScanResult r) {
+        int r2 = SPAWNER_RADIUS * SPAWNER_RADIUS;
+        for (TileEntity te : world.loadedTileEntityList) {
+            if (!(te instanceof TileEntityMobSpawner)) {
+                continue;
+            }
+            BlockPos p = te.getPos();
+            int dx = p.getX() - c.getX();
+            int dz = p.getZ() - c.getZ();
+            if (dx * dx + dz * dz > r2 || Math.abs(p.getY() - c.getY()) > SPAWNER_HEIGHT) {
+                continue;
+            }
+            r.spawners++;
+            String mob = spawnerMob((TileEntityMobSpawner) te);
+            if (mob.endsWith(":spider") || mob.endsWith(":cave_spider")) {
+                r.spiderSpawners++;
+            }
+        }
+    }
+
+    private static String spawnerMob(TileEntityMobSpawner spawner) {
+        try {
+            NBTTagCompound tag = spawner.getSpawnerBaseLogic().writeToNBT(new NBTTagCompound());
+            return tag.getCompoundTag("SpawnData").getString("id");
+        } catch (RuntimeException e) {
+            return "";
+        }
+    }
+
+    private void scanBlocks(World world, BlockPos c, ScanResult r) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int dx = -BLOCK_RADIUS; dx <= BLOCK_RADIUS; dx += STEP) {
+            for (int dz = -BLOCK_RADIUS; dz <= BLOCK_RADIUS; dz += STEP) {
+                pos.setPos(c.getX() + dx, 0, c.getZ() + dz);
+                if (!world.isBlockLoaded(pos)) {
+                    continue;
+                }
+                for (int dy = -BLOCK_HEIGHT; dy <= BLOCK_HEIGHT; dy += STEP) {
+                    int y = c.getY() + dy;
+                    if (y < 0 || y > 255) {
+                        continue;
+                    }
+                    pos.setY(y);
+                    Block block = world.getBlockState(pos).getBlock();
+                    switch (kindOf(block)) {
+                        case CRYSTAL:
+                            r.crystals++;
+                            break;
+                        case WEB:
+                            r.webs++;
+                            break;
+                        case NETHER_BRICK:
+                            r.netherBricks++;
+                            break;
+                        case END_CITY:
+                            r.endCityBlocks++;
+                            break;
+                        case DUNGEON:
+                            r.dungeonBlocks++;
+                            break;
+                        case THEME:
+                            r.themes.merge(themeOf.get(block), 1, Integer::sum);
+                            break;
+                        default:
+                            break;
+                    }
+                }
+            }
+        }
+    }
+
+    private void scanVillagers(World world, BlockPos c, ScanResult r) {
+        double r2 = VILLAGER_RADIUS * VILLAGER_RADIUS;
+        for (Entity e : world.loadedEntityList) {
+            if (e instanceof EntityVillager && e.isEntityAlive()
+                    && e.getDistanceSq(c) <= r2 && Math.abs(e.posY - c.getY()) <= 16) {
+                r.villagers++;
+            }
+        }
+    }
+
+    private Kind kindOf(Block block) {
+        Kind k = kinds.get(block);
+        if (k == null) {
+            k = classify(block);
+            kinds.put(block, k);
+        }
+        return k;
+    }
+
+    private Kind classify(Block block) {
+        ResourceLocation id = block.getRegistryName();
+        if (id == null) {
+            return Kind.NONE;
+        }
+        String ns = id.getNamespace();
+        String path = id.getPath();
+        if ("quark".equals(ns) && "crystal".equals(path)) {
+            return Kind.CRYSTAL;
+        }
+        if ("lycanitesmobs".equals(ns)) {
+            ScanResult.Theme theme = lycanitesTheme(path);
+            if (theme != null) {
+                themeOf.put(block, theme);
+                return Kind.THEME;
+            }
+            return Kind.NONE;
+        }
+        if (!"minecraft".equals(ns)) {
+            return Kind.NONE;
+        }
+        switch (path) {
+            case "web":
+                return Kind.WEB;
+            case "nether_brick":
+            case "red_nether_brick":
+            case "nether_brick_fence":
+            case "nether_brick_stairs":
+                return Kind.NETHER_BRICK;
+            case "purpur_block":
+            case "purpur_pillar":
+            case "purpur_stairs":
+            case "purpur_slab":
+            case "end_bricks":
+                return Kind.END_CITY;
+            case "mossy_cobblestone":
+            case "stonebrick":
+            case "stone_brick_stairs":
+                return Kind.DUNGEON;
+            default:
+                return Kind.NONE;
+        }
+    }
+
+    /** Lycanites dungeon blocks are named {@code <theme>stone...} / {@code <theme>crystal}. */
+    static ScanResult.Theme lycanitesTheme(String path) {
+        String[][] prefixes = {
+                {"aberrant", "ABERRANT"}, {"ashen", "ASHEN"}, {"demon", "DEMONIC"}, {"desert", "DESERT"},
+                {"lush", "LUSH"}, {"shadow", "SHADOW"}, {"stream", "STREAM"}};
+        for (String[] p : prefixes) {
+            if (path.startsWith(p[0] + "stone") || path.equals(p[0] + "crystal")) {
+                return ScanResult.Theme.valueOf(p[1]);
+            }
+        }
+        return null;
+    }
+}
