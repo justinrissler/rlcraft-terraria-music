@@ -1,0 +1,116 @@
+package com.justinrissler.terramusic.client;
+
+import com.justinrissler.terramusic.Settings;
+import com.justinrissler.terramusic.audio.MusicEngine;
+import com.justinrissler.terramusic.audio.VoiceInfo;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.audio.ISound;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.SoundCategory;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.client.event.sound.PlaySoundEvent;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+import org.lwjgl.opengl.Display;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Client-side hooks: mute vanilla music, feed volume/focus/slot to the engine, F3 lines. */
+public final class ClientEvents {
+
+    private final MusicEngine engine;
+    private final List<ISound> records = new ArrayList<>();
+    private int ticks;
+    private boolean jukeboxNearby;
+
+    public ClientEvents(MusicEngine engine) {
+        this.engine = engine;
+    }
+
+    /** Cancels vanilla music, and remembers jukebox records so we can fade out near them. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onPlaySound(PlaySoundEvent event) {
+        ISound sound = event.getResultSound();
+        if (sound == null) {
+            return;
+        }
+        SoundCategory category = sound.getCategory();
+        if (category == SoundCategory.MUSIC) {
+            event.setResultSound(null);
+        } else if (category == SoundCategory.RECORDS) {
+            records.add(sound);
+        }
+    }
+
+    @SubscribeEvent
+    public void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        Minecraft mc = Minecraft.getMinecraft();
+
+        jukeboxNearby = updateJukebox(mc);
+        float volume = mc.gameSettings.getSoundLevel(SoundCategory.MASTER)
+                * mc.gameSettings.getSoundLevel(SoundCategory.MUSIC)
+                * Settings.volumeMultiplier;
+        engine.setVolume(jukeboxNearby ? 0f : volume);
+        engine.setPaused(Settings.pauseWhenUnfocused && !Display.isActive());
+
+        if (ticks++ % Math.max(1, Settings.resolveIntervalTicks) == 0) {
+            engine.setActiveSlot(SlotResolver.resolve(mc));
+        }
+    }
+
+    private boolean updateJukebox(Minecraft mc) {
+        if (records.isEmpty()) {
+            return false;
+        }
+        records.removeIf(s -> !mc.getSoundHandler().isSoundPlaying(s));
+        EntityPlayer player = mc.player;
+        if (player == null) {
+            return false;
+        }
+        double range2 = Settings.jukeboxRange * Settings.jukeboxRange;
+        for (ISound s : records) {
+            double dx = s.getXPosF() - player.posX;
+            double dy = s.getYPosF() - player.posY;
+            double dz = s.getZPosF() - player.posZ;
+            if (dx * dx + dy * dy + dz * dz <= range2) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @SubscribeEvent
+    public void onDebugText(RenderGameOverlayEvent.Text event) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (!mc.gameSettings.showDebugInfo) {
+            return;
+        }
+        List<String> left = event.getLeft();
+        left.add("");
+        StringBuilder head = new StringBuilder("[Terra Music] slot: ").append(engine.getActiveSlot());
+        if (SlotResolver.getForcedSlot() != null) {
+            head.append(" (forced)");
+        }
+        head.append(String.format(" | gain %.2f", engine.getGain()));
+        if (engine.isPaused()) {
+            head.append(" | paused (unfocused)");
+        }
+        if (jukeboxNearby) {
+            head.append(" | jukebox");
+        }
+        left.add(head.toString());
+        if (!"running".equals(engine.getStatus())) {
+            left.add("  " + engine.getStatus());
+        }
+        for (VoiceInfo v : engine.getVoices()) {
+            left.add(String.format("  %s %s  %s/%s  vol %.2f",
+                    v.target > 0f ? ">" : "-", v.trackKey,
+                    VoiceInfo.formatTime(v.positionFrames), VoiceInfo.formatTime(v.totalFrames), v.volume));
+        }
+    }
+}

@@ -200,7 +200,7 @@ Exact entity IDs get checked in game (`/terramusic debug`).
 ## Phases
 
 1. **Scaffold.** ✅ Gradle template, an empty mod that loads in the instance, deploy task. Verified 2026-11-15: loads in the claude instance and finds 74 tracks.
-2. **Engine.** Mixer, voices, crossfade, re-pick on track end, volume sync, muting vanilla music, menu music, F3 debug lines.
+2. **Engine.** Mixer, voices, crossfade, re-pick on track end, volume sync, muting vanilla music, menu music, F3 debug lines. 🔶 Built in 0.2.0, with unit tests passing on the real tracks. In-game test still to do. Also added early: a stand-in day/night switch, `/terramusic force|skip|status|slots|reload`, and title music during the loading screen.
 3. **Core rules.** Day/night, underground, rain/storm/snow, biome map with underground variants, Nether and End, altitude.
 4. **Events and bosses.** Blood moon, Lycanites events, boss bars plus the mob map, the dragon fighting check.
 5. **Structures.** Spawner and block signature scanner, Lycanites themes, gem and spider caves, generic dungeons, towns, the singleplayer Recurrent Complex reader.
@@ -249,5 +249,6 @@ Exact entity IDs get checked in game (`/terramusic debug`).
 ## Decision log
 
 - 2026-11-15: Write a new mod instead of forking Musify or MusicEvents (see Background research).
+- 2026-11-15: Phase 2 engine built. Voices are keyed by playlist, so slots that share the same tracks (e.g. spider cave and underground jungle) don't crossfade into each other, the way Terraria keys fades by track. Only 44.1 kHz files are accepted (all 74 are 44.1 kHz stereo). MusicEvents disabled in the claude instance for testing; old configs backed up to `config/terramusic-backup/`.
 - 2026-11-15: Phase 1 scaffold done. Removed the template's CurseForge/Modrinth publishing plugins (unused, and the newest needs Java 25).
 - 2026-11-15: Round 1 questions answered (see Decisions). Repo owner is `justinrissler` (no `jbrrissler` account exists on GitHub).

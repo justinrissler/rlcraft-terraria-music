@@ -1,12 +1,23 @@
 package com.justinrissler.terramusic;
 
+import com.justinrissler.terramusic.audio.JavaSoundSink;
+import com.justinrissler.terramusic.audio.MusicEngine;
+import com.justinrissler.terramusic.client.ClientEvents;
+import com.justinrissler.terramusic.client.TerraMusicCommand;
+import com.justinrissler.terramusic.tracks.DefaultSlots;
+import com.justinrissler.terramusic.tracks.SlotTable;
+import com.justinrissler.terramusic.tracks.TrackCatalog;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.SoundCategory;
+import net.minecraftforge.client.ClientCommandHandler;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.File;
-import java.util.Locale;
+import java.util.Random;
 
 /**
  * Terra Music: plays the Terraria soundtrack in RLCraft with Terraria-style
@@ -29,17 +40,36 @@ public class TerraMusic {
 
     /** The instance's {@code music/} folder, where the Terraria .ogg files live. */
     public static File musicFolder;
+    public static TrackCatalog catalog = TrackCatalog.empty();
+    public static MusicEngine engine;
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         File gameDir = event.getModConfigurationDirectory().getParentFile();
         musicFolder = new File(gameDir, "music");
 
-        File[] tracks = musicFolder.listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".ogg"));
-        if (tracks == null) {
-            LOGGER.warn("{} {} loaded, but music folder not found: {}", Tags.MOD_NAME, Tags.VERSION, musicFolder.getAbsolutePath());
-        } else {
-            LOGGER.info("{} {} loaded; found {} .ogg tracks in {}", Tags.MOD_NAME, Tags.VERSION, tracks.length, musicFolder.getAbsolutePath());
+        engine = new MusicEngine(new JavaSoundSink(), LOGGER, new Random());
+        engine.setFadeSeconds(Settings.fadeSeconds);
+        reloadTracks();
+        LOGGER.info("{} {} loaded; found {} .ogg tracks in {}", Tags.MOD_NAME, Tags.VERSION, catalog.size(), musicFolder.getAbsolutePath());
+
+        MinecraftForge.EVENT_BUS.register(new ClientEvents(engine));
+        ClientCommandHandler.instance.registerCommand(new TerraMusicCommand(engine));
+
+        // Start right away so the title music plays during RLCraft's long loading screen. Client ticks
+        // (which normally feed the volume) don't run until the main menu, so take the sliders now.
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.gameSettings != null) {
+            engine.setVolume(mc.gameSettings.getSoundLevel(SoundCategory.MASTER)
+                    * mc.gameSettings.getSoundLevel(SoundCategory.MUSIC) * Settings.volumeMultiplier);
         }
+        engine.setActiveSlot("menu");
+        engine.start();
+    }
+
+    /** Rescans the music folder and rebuilds the slot playlists. */
+    public static void reloadTracks() {
+        catalog = TrackCatalog.scan(musicFolder, LOGGER);
+        engine.setSlots(SlotTable.build(DefaultSlots.SLOTS, catalog, LOGGER));
     }
 }
