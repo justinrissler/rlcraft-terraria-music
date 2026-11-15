@@ -193,7 +193,7 @@ Exact entity IDs get checked in game (`/terramusic debug`).
 ## Development setup
 
 - **Repo:** [`justinrissler/rlcraft-terraria-music`](https://github.com/justinrissler/rlcraft-terraria-music) (private), cloned to `C:\Users\Justin\source\repos personal\rlcraft-terraria-music`
-- **Toolchain:** Forge 1.12.2 using a modern template (CleanroomMC TemplateDevEnv / RetroFuturaGradle) so it builds on a current Gradle and JDK, with Java 8 output.
+- **Toolchain:** Forge 1.12.2 on CleanroomMC TemplateDevEnv (RetroFuturaGradle 2.0.3, Gradle 9.7). Gradle runs on **JDK 25** (Temurin, unzipped to `C:\Users\Justin\.jdks`) and compiles Java 8 bytecode with an auto-downloaded Java 8 toolchain.
 - **Deploy:** a Gradle task copies the jar into the test instance `RLCraft n SIMPLE tomb n tmusic ME claude/mods`. Once the new mod covers everything, rename `MusicEvents-1.0.0.jar` to `.disabled` and keep `musicevents.cfg` / `musify.cfg` as backups.
 - **Mod ID:** `terramusic` (command `/terramusic`, config folder `config/terramusic/`)
 
@@ -249,4 +249,5 @@ Exact entity IDs get checked in game (`/terramusic debug`).
 ## Decision log
 
 - 2026-11-15: Write a new mod instead of forking Musify or MusicEvents (see Background research).
+- 2026-11-15: Phase 1 scaffold done. Removed the template's CurseForge/Modrinth publishing plugins (unused, and the newest needs Java 25).
 - 2026-11-15: Round 1 questions answered (see Decisions). Repo owner is `justinrissler` (no `jbrrissler` account exists on GitHub).
