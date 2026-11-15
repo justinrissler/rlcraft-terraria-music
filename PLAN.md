@@ -1,6 +1,6 @@
 # RLCraft Terraria Music — Plan
 
-Status: **first draft**. The open questions at the bottom aren't answered yet, and anything marked *(default)* may change.
+Status: **draft 2**. The first round of questions is answered (see Decisions).
 
 ## Goal
 
@@ -9,7 +9,16 @@ Play the Terraria soundtrack in RLCraft (Minecraft 1.12.2 Forge, RLCraft 2.9.3) 
 - **The right track for where you are and what's happening:** biome, surface vs. underground, time of day, weather, events, bosses, dungeons, towns.
 - **Random re-pick when a track ends.** When a track finishes, the next one is drawn at random from that situation's playlist, and the same track may come up again (e.g. Overworld Day vs. Alternate Day). Tracks don't loop forever (Musify's behaviour), and changing the situation doesn't force a new track every time (MusicEvents' behaviour).
 - **Crossfading.** The old track fades out while the new one fades in. If you go back and forth between two areas, both tracks keep playing at shifting volumes and keep their place, so there's never a gap with no music.
-- **Client-side only.**
+- **Client-side only.** It works on multiplayer servers that don't have the mod, using only what the client can see. In singleplayer it also reads extra data from the built-in server.
+
+### What's lost on a server that doesn't have the mod
+
+- **Named structures.** Recurrent Complex names and boundaries aren't available, so towns and named dungeons fall back to guesses (villagers, spawners, block patterns).
+- **Vanilla village data.** Town detection relies on villagers and village-style blocks nearby.
+- **Exact mob aggro.** The dragon "is it fighting me" check uses other clues: it's awake, close, and you've hit it or it's hit you.
+- **Nothing for the core features.** Biome, time, weather, season, blood moon, Lycanites events and boss bars work as normal, as long as the server runs the same RLCraft mods.
+
+An optional server add-on could fill these gaps later. It isn't planned.
 
 ## Background research
 
@@ -60,11 +69,15 @@ The parts that matter most (the crossfading mixer, the re-pick when a track ends
   - That slot's voice moves towards volume 1. If the slot has no voice yet, one is started from its playlist.
   - Every other voice moves towards 0, and is freed only when it reaches silence.
   - Going back to a slot whose voice is still fading out picks it up again where it is, so it keeps its place (Terraria-style).
-- When a voice's track ends, the next track is drawn at random from that slot's playlist (repeats allowed *(default)*). It keeps going without a fade, the way Terraria moves straight to the next song.
-- Fade time is about 3 s for a full crossfade *(default)*, set in the config.
+- When a voice's track ends, the next track is drawn at random from that slot's playlist, and repeats are allowed. It keeps going without a fade, the way Terraria moves straight to the next song.
+- Fade time is about 3 s for a full crossfade, set in the config.
 - Volume is master × music slider × config multiplier, read live every buffer so changing the sliders takes effect right away.
 - Vanilla music is muted by cancelling `PlaySoundEvent` for the `MUSIC` category and stopping the `MusicTicker`. Music dips while a jukebox is playing nearby.
-- Pausing: keep playing in the pause menu *(default — open question)*. Fade out when the world is left; Title Screen music on the main menu.
+- **Pausing and focus:**
+  - Keep playing in the inventory and every other menu, including the Esc pause menu.
+  - Pause (quick fade) when the game window is minimized or loses focus (`Display.isActive()`), and resume when it comes back.
+  - Fallback if the focus check turns out unreliable: pause only on the Esc menu.
+- Fade out when you leave the world. Title Screen music plays on the main menu.
 
 ### 2. Game state reader (client tick, every ~10 ticks)
 
@@ -74,7 +87,7 @@ Builds an immutable `Context`:
 |---|---|
 | dimension, biome, biome tags | client world, Forge `BiomeDictionary` |
 | underground / depth | blocks of cover above the player, not a fixed Y (handles mountains and RTG terrain) |
-| altitude band | Y above which counts as "space" or "high wind" |
+| altitude band | Y above which counts as "high wind" or sky islands ("aether") |
 | time of day | `worldTime % 24000`, recalculated every time, so sleeping or skipping time works automatically |
 | rain / thunder / snowing | `world.isRaining()`, `isThundering()`, biome temperature at the player (Serene Seasons-adjusted) < 0.15 |
 | season | Serene Seasons API, if it's loaded |
@@ -91,10 +104,10 @@ All mod hooks are optional and fail quietly, so the mod still works if a mod is 
 - **Spawners:** count `TileEntityMobSpawner` in the loaded chunks near the player. That's cheap, because chunks keep a list of their tile entities, and the client knows each spawner's mob type.
 - **Block signatures:** a rate-limited sampled scan, spread over several ticks, of a box around the player that counts configured blocks. Examples:
   - Lycanites themes: `lycanitesmobs:aberrant*` → aberrant, shadow / ashen / demonic / lush / desert / stream blocks
-  - Gem caves: crystal/gem blocks (exact block names to be confirmed)
+  - Gem caves (Quark crystal caves): count of `quark:crystal` blocks
   - Spider caves: `minecraft:web` count + spider/cave_spider spawners
   - Doomlike / Roguelike: spawner density + mossy/stone brick mix
-- **Singleplayer extra *(default: on)*:** read the integrated server's Recurrent Complex structure data to get names and bounding boxes. This works on existing worlds, unlike Musify's CSV. It switches itself off on multiplayer servers.
+- **Singleplayer extra (on):** read the integrated server's Recurrent Complex structure data to get names and bounding boxes. This works on existing worlds, unlike Musify's CSV. It switches itself off on multiplayer servers.
 - Results are cached for a short time, and a structure has to stay detected a little while before it switches the music, so walking along a dungeon wall doesn't flicker between tracks.
 
 ### 4. Slot resolver (priority order, highest first)
@@ -107,9 +120,9 @@ All mod hooks are optional and fail quietly, so the mod still works if a mod is 
 6. **Surface weather** — rain, storm, sandstorm, high wind
 7. **Default** — Day pool / Night / Underground pool (Nether and End have their own defaults)
 
-Menu: Title Screen / Alternate Title *(default)*.
+Menu: Title Screen / Alternate Title.
 
-## Proposed default mapping (draft — edit freely)
+## Default mapping
 
 | Slot | Situation | Tracks |
 |---|---|---|
@@ -119,29 +132,33 @@ Menu: Title Screen / Alternate Title *(default)*.
 | rain | surface rain (not snowy/desert) | Rain; Morning Rain early in the day |
 | storm | thunderstorm on surface | Storm |
 | high_wind | very high altitude / mountain peaks | High Wind |
-| space | sky-island height | Space Day (day) / Space (night) |
+| aether | sky-island height / floating islands | Aether |
 | ice / ice_ug | snowy biome or snowing / underground | Ice / Underground Ice |
 | desert / desert_ug | desert & mesa / underground | Desert / Underground Desert |
 | sandstorm | "rain" while in a desert | Sandstorm |
 | jungle / jungle_night / jungle_ug | jungle biomes | Jungle / Jungle Night / Underground Jungle |
 | ocean / ocean_night | ocean & beach | Ocean / Ocean Night |
 | mushroom | mushroom island | Mushrooms |
-| corruption / corruption_ug | Defiled Lands *(Q4)* | Corruption / Underground Corruption |
-| crimson / crimson_ug | SRParasites biome *(Q4)* | Crimson / Underground Crimson |
+| evil / evil_ug | Defiled Lands **and** SRParasites biome | random mix: Corruption + Crimson / Underground Corruption + Underground Crimson |
 | underworld | Nether | Underworld |
-| end | The End | Space *(Q9)* |
-| gem_cave | gem caves *(Q5)* | Underground Hallow |
-| spider_cave | spider caves *(Q6)* | TBD |
+| nether_city | RLCraft Nether City structures | The Torch God |
+| end | The End (default) | Graveyard |
+| end_megacity | RLCraft End MegaCity structures | Empress of Light |
+| gem_cave | Quark crystal caves | Underground Hallow |
+| spider_cave | cobwebs + spider spawners underground | Underground Jungle |
+| swamp & other unmatched biomes | — | normal day / night |
 | dungeon | generic dungeon | Dungeon |
 | aberrant | Lycanites Aberrant Station | Martian Madness |
 | lihzahrd | Lycanites Lush Tomb / Mayan temples | Lihzahrd |
 | town_day / town_night | town | Town Day / Town Night |
 | blood_moon | blood moon | Eerie |
-| invasion_* | Lycanites mob events *(Q13)* | Goblin Army, Pirate Invasion, Pumpkin Moon, Frost Moon, Old One's Army, Eclipse, Slime Rain |
+| invasion_* | Lycanites mob events, mapped by theme | Goblin Army, Pirate Invasion, Pumpkin Moon, Frost Moon, Old One's Army, Eclipse, Slime Rain |
 | boss | fallback | Boss 1 (Eye of Cthulhu) |
 | menu | title screen | Title Screen, Alternate Title |
 
-### Boss mapping (draft — Q8)
+### Boss mapping
+
+Dragons only count while awake and fighting. Blights, Champions and Infernal Mobs never count.
 
 | Entity | Track |
 |---|---|
@@ -158,6 +175,7 @@ Menu: Title Screen / Alternate Title *(default)*.
 | `lycanitesmobs:rahovart` | Skeletron |
 | `minecraft:wither` | Skeletron Prime |
 | `minecraft:ender_dragon` | Moon Lord |
+| extra bosses found later (SRParasites, Player Bosses, …) | Queen Slime, The Twins, Mechdusa (assign as identified) |
 | anything else with a boss bar | Boss 1 |
 
 Exact entity IDs get checked in game (`/terramusic debug`).
@@ -176,8 +194,8 @@ Exact entity IDs get checked in game (`/terramusic debug`).
 
 - **Repo:** [`justinrissler/rlcraft-terraria-music`](https://github.com/justinrissler/rlcraft-terraria-music) (private), cloned to `C:\Users\Justin\source\repos personal\rlcraft-terraria-music`
 - **Toolchain:** Forge 1.12.2 using a modern template (CleanroomMC TemplateDevEnv / RetroFuturaGradle) so it builds on a current Gradle and JDK, with Java 8 output.
-- **Deploy:** a Gradle task copies the jar into the test instance `RLCraft n SIMPLE tomb n tmusic ME claude/mods` and disables the MusicEvents jar.
-- **Mod ID:** `terramusic` *(Q2)*
+- **Deploy:** a Gradle task copies the jar into the test instance `RLCraft n SIMPLE tomb n tmusic ME claude/mods`. Once the new mod covers everything, rename `MusicEvents-1.0.0.jar` to `.disabled` and keep `musicevents.cfg` / `musify.cfg` as backups.
+- **Mod ID:** `terramusic` (command `/terramusic`, config folder `config/terramusic/`)
 
 ## Phases
 
@@ -202,26 +220,33 @@ Exact entity IDs get checked in game (`/terramusic debug`).
 - [ ] Gem cave → Underground Hallow
 - [ ] Boss fight → mapped track; blights/champions don't trigger it
 - [ ] Town → Town Day/Night
+- [ ] Spider cave → Underground Jungle; End → Graveyard; End MegaCity → Empress of Light; Nether City → Torch God; sky islands → Aether
+- [ ] Music keeps playing in the inventory and Esc menu; pauses when the window is minimized or unfocused
+- [ ] Sleeping dragon doesn't trigger boss music; an awake dragon fighting you does
 - [ ] Music volume slider changes take effect immediately
-- [ ] Works on a multiplayer server that doesn't have the mod (if Q1 says it should)
+- [ ] Works on a multiplayer server that doesn't have the mod
 
-## Open questions
+## Decisions (round 1, answered 2026-11-15)
 
-1. What does "entirely client-side" mean: must it work on multiplayer servers that don't have the mod, or only in singleplayer? Is the singleplayer-only Recurrent Complex reader OK as an extra? *(default: works on servers; singleplayer extra on)*
-2. Repo / mod name. *(default: `rlcraft-terraria-music` / `terramusic`)*
-3. Day pool: just Day and Alternate Day? Add The Journey Begins or the Day remix? Any weighting? *(default: Day + Alt Day, equal)*
-4. Corruption vs. Crimson: random in Defiled Lands, or Defiled = Corruption and SRParasites = Crimson? *(default: split)*
-5. Gem caves: are they Quark crystal caves? If not, a block ID or coordinates would help.
-6. Spider caves: which track? *(default: Eerie or plain Underground)*
-7. Dragons: boss music only when awake and fighting, not while sleeping in a roost? *(default: yes)*
-8. Boss mapping: approve or edit the table above.
-9. Leftover tracks (Queen Slime, Empress of Light, Mechdusa, Slime Rain, Aether, Torch God, Twins, Credits, etc.): where should they go? Ideas: Aether for sky islands, Empress for the End MegaCity, Torch God for Nether cities.
-10. Swamps and other biomes with no Terraria equivalent: Graveyard at night, or normal day/night? *(default: normal)*
-11. Pausing: keep playing in the pause menu and inventory? *(default: keep playing)*
-12. Fade speed: about 3 s, adjustable in the config? *(default: yes)*
-13. Lycanites mob events → invasion music OK? *(default: yes)*
-14. Remove MusicEvents and Musify from the instance once replaced, keeping their configs as backups? *(default: yes)*
+| # | Question | Decision |
+|---|---|---|
+| 1 | Client-side scope | Works on servers without the mod, plus the singleplayer extra (built-in server data) |
+| 2 | Names | Repo `rlcraft-terraria-music`, mod ID `terramusic` |
+| 3 | Day pool | Overworld Day + Alternate Day, equal weight |
+| 4 | Evil biomes | Defiled Lands and SRParasites both use a random mix of Corruption + Crimson (underground versions underground) |
+| 5 | Gem caves | Quark crystal caves → Underground Hallow |
+| 6 | Spider caves | Underground Jungle |
+| 7 | Dragons | Boss music only while awake and fighting |
+| 8 | Boss mapping | Draft table accepted |
+| 9 | Leftover tracks | Aether → sky islands; Empress of Light → End MegaCity; Torch God → Nether cities; Queen Slime / Twins / Mechdusa → extra bosses as identified |
+| 10 | Unmatched biomes (swamp, …) | Normal day/night |
+| 11 | Pausing | Keep playing in all menus including Esc; pause when the window is minimized or unfocused (fallback: pause on Esc only) |
+| 12 | Fade time | ~3 s, adjustable |
+| 13 | Lycanites events | Map to invasion tracks |
+| 14 | Old mods | Disable the MusicEvents jar, back up `musicevents.cfg` / `musify.cfg` |
+| — | The End default | Graveyard |
 
 ## Decision log
 
-- 2026-11-15 — Write a new mod instead of forking Musify or MusicEvents (see Background research).
+- 2026-11-15: Write a new mod instead of forking Musify or MusicEvents (see Background research).
+- 2026-11-15: Round 1 questions answered (see Decisions). Repo owner is `justinrissler` (no `jbrrissler` account exists on GitHub).
