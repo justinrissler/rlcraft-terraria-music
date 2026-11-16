@@ -64,10 +64,8 @@ public enum BiomeGroup {
                 return override;
             }
         }
-        // Forge's "spooky" tag: vanilla's Dark Forest, plus any mod biome tagged that way
-        if (BiomeDictionary.hasType(biome, Type.SPOOKY)) {
-            return EERIE;
-        }
+        // No biome is Eerie by default (Forge's "spooky" tag is only the Dark Forest, which keeps normal
+        // music); EERIE is there for config overrides. Eerie comes from structures instead.
         if (BiomeDictionary.hasType(biome, Type.MUSHROOM)) {
             return MUSHROOM;
         }

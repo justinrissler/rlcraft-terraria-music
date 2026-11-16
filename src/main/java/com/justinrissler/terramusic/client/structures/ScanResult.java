@@ -29,6 +29,8 @@ public final class ScanResult {
     public int crystals;
     /** Cobwebs. */
     public int webs;
+    /** Netherrack, magma and Better Nether's nether grass (out of place on the overworld surface). */
+    public int netherGround;
     /** Nether bricks (blocks, stairs, fences). */
     public int netherBricks;
     /** Purpur and end stone bricks (End cities and RLCraft's End structures). */

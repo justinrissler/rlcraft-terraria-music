@@ -33,7 +33,7 @@ public final class StructureScanner {
     static final int VILLAGER_RADIUS = 32;
 
     private enum Kind {
-        NONE, CRYSTAL, WEB, NETHER_BRICK, END_CITY, DUNGEON, MINESHAFT, THEME
+        NONE, CRYSTAL, WEB, NETHER_GROUND, NETHER_BRICK, END_CITY, DUNGEON, MINESHAFT, THEME
     }
 
     private final Map<Block, Kind> kinds = new IdentityHashMap<>();
@@ -138,6 +138,9 @@ public final class StructureScanner {
                         case WEB:
                             r.webs++;
                             break;
+                        case NETHER_GROUND:
+                            r.netherGround++;
+                            break;
                         case NETHER_BRICK:
                             r.netherBricks++;
                             break;
@@ -190,6 +193,9 @@ public final class StructureScanner {
         if ("quark".equals(ns) && "crystal".equals(path)) {
             return Kind.CRYSTAL;
         }
+        if ("betternether".equals(ns) && "nether_grass".equals(path)) {
+            return Kind.NETHER_GROUND;
+        }
         if ("lycanitesmobs".equals(ns)) {
             ScanResult.Theme theme = lycanitesTheme(path);
             if (theme != null) {
@@ -204,6 +210,9 @@ public final class StructureScanner {
         switch (path) {
             case "web":
                 return Kind.WEB;
+            case "netherrack":
+            case "magma":
+                return Kind.NETHER_GROUND;
             case "nether_brick":
             case "red_nether_brick":
             case "nether_brick_fence":

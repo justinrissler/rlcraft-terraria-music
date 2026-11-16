@@ -113,7 +113,7 @@ Built in 0.5.0. A scan runs about once a second:
   - mossy cobblestone / stone bricks
 - **Villagers** within 32 blocks, including mod villagers that extend vanilla's.
 - **What each match plays** (first match wins; counts are sampled blocks, about 1 in 8; 0.5.1 thresholds):
-  1. Lycanites theme blocks ≥ 8 → Aberrant: Martian Madness; Lush: Lihzahrd; Shadow (Labyrinth) / Ashen (Mausoleum): Eerie; other themes: Dungeon
+  1. Inside a Lycanites dungeon (theme blocks ≥ 8 and a themed floor/ceiling around you) → Aberrant: Martian Madness; Lush: Lihzahrd; Shadow (Labyrinth) / Ashen (Mausoleum): Eerie; other themes: Dungeon
   2. End city blocks ≥ 12 in the End → End MegaCity (Empress of Light)
   3. Nether bricks ≥ 16 in the Nether → Nether City (Lihzahrd)
   4. 3+ non-spider spawners, or 2+ with lots of dungeon blocks (or 3+ of any kind with lots of dungeon blocks) → Dungeon. The little one-spawner cobblestone rooms don't count.
@@ -158,7 +158,7 @@ Menu: Title Screen / Alternate Title.
 | evil / evil_ug | Defiled Lands **and** SRParasites biome | random mix: Corruption + Crimson / Underground Corruption + Underground Crimson |
 | underworld | Nether | Underworld |
 | nether_city | RLCraft Nether City structures | Lihzahrd (changed from The Torch God after testing) |
-| eerie | Forge "spooky" biomes (Dark Forest, ...); Spooky House, Cult Island, Defiled cult, witch towers / dungeons, swamp huts; Lycanites Shadow Labyrinth & Ashen Mausoleum | Eerie |
+| eerie | Nether ground on the overworld surface (ruined Nether portals, the netherrack crater: ≥ 16 sampled netherrack/magma/nether grass, not in towns); Spooky House, Cult Island, Defiled cult, witch towers / dungeons, swamp huts; Lycanites Shadow Labyrinth & Ashen Mausoleum | Eerie |
 | end | The End (default) | Graveyard |
 | end_megacity | RLCraft End MegaCity structures | Empress of Light |
 | gem_cave | Quark crystal caves | Underground Hallow |
@@ -289,6 +289,10 @@ Built in 0.6.0. See the README's Configuring section for the full layout.
 ## Decision log
 
 - 2026-11-15: Write a new mod instead of forking Musify or MusicEvents (see Background research).
+- 2026-11-16: 0.6.2:
+  - Dark Forest no longer plays Eerie (user: Eerie is for weird, dangerous places, not biomes). No biome is Eerie by default; the group stays available for `biomeGroups` overrides.
+  - Researched the 202 Recurrent Complex structures by decoding their block data. The ruined Nether portals (RLCraft_NetherPortal1_Chiom, _2_Felix) and P_Crater stand out with 230-1250 netherrack/magma/nether grass/soul sand blocks on the overworld surface, against at most ~50 for anything else (fireplaces, forges).
+  - They play Eerie, by name (singleplayer) and by block count (works on servers too).
 - 2026-11-15: 0.6.1 after testing 0.5.1 and 0.6.0 (all passed):
   - Lihzahrd played from a cave next to a Lycanites dungeon, because the scan counts its walls through rock. Lycanites dungeons now need themed floor or ceiling around the player (3 of 10 probes: the first solid block below and above the player's column and the four next to it, passing through water for Stream Shrines). They're no longer remembered as zones.
   - Next to a Lycanites dungeon but outside it, its spawners no longer count towards Dungeon music either.

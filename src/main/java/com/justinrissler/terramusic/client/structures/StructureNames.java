@@ -59,6 +59,8 @@ public final class StructureNames {
         r.add(new Rule("WitchDungeon", "eerie"));
         r.add(new Rule("WitchTower", "eerie"));
         r.add(new Rule("SwampHut", "eerie"));
+        r.add(new Rule("NetherPortal", "eerie")); // ruined Nether portals on the overworld surface
+        r.add(new Rule("P_Crater", "eerie"));     // netherrack and soul sand crater
         r.add(new Rule("JungleVillage", TOWN));
         // Towns and villages
         r.add(new Rule("PlainsCity", TOWN));

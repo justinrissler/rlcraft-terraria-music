@@ -87,6 +87,24 @@ class StructuresTest {
     }
 
     @Test
+    void netherGroundOnTheOverworldSurfaceIsEerie() {
+        assertEquals("eerie", StructureNames.slotFor("RLCraft_NetherPortal1_Chiom"));
+        assertEquals("eerie", StructureNames.slotFor("RLCraft_NetherPortal2_Felix"));
+        assertEquals("eerie", StructureNames.slotFor("P_Crater"));
+
+        ScanResult r = new ScanResult();
+        r.netherGround = 30;
+        assertEquals("eerie", StructureClassifier.classify(r, 0, false).slot);
+        assertNull(StructureClassifier.classify(r, 0, true), "underground netherrack is a dungeon's business");
+        assertNull(StructureClassifier.classify(r, -1, false), "it's everywhere in the Nether");
+        r.villagers = 3;
+        assertEquals(StructureNames.TOWN, StructureClassifier.classify(r, 0, false).slot, "a town's forge isn't eerie");
+        ScanResult fireplace = new ScanResult();
+        fireplace.netherGround = 2;
+        assertNull(StructureClassifier.classify(fireplace, 0, false));
+    }
+
+    @Test
     void cavesBesideLycanitesDungeonsDontCount() {
         // Walls seen through the rock, but stone floor and ceiling: not inside
         ScanResult r = new ScanResult();

@@ -16,6 +16,11 @@ public final class StructureClassifier {
     /** Themed floor/ceiling hits (out of 10) needed to count as inside a Lycanites dungeon. */
     static final int ENCLOSED_MIN = 3;
     static final int END_CITY_MIN = 12;
+    /**
+     * Netherrack / magma / nether grass on the overworld surface: the ruined Nether portals and the crater
+     * have 230-1250 of those blocks; the next most is ~50 (fireplaces and forges), so ~130 blocks.
+     */
+    static final int NETHER_GROUND_MIN = 16;
     static final int NETHER_BRICK_MIN = 16;
     static final int CRYSTAL_MIN = 4;
     /** Webs alone (no spider spawner): has to be a real nest, ~200 cobwebs nearby. */
@@ -88,6 +93,12 @@ public final class StructureClassifier {
         }
         ScanResult.Theme near = r.strongestTheme();
         boolean besideThemedDungeon = inside == null && near != null && r.theme(near) >= THEME_MIN;
+        // Out-of-place Nether ground on the overworld surface (ruined portals, craters); not in towns
+        if (dimension == SlotResolver.OVERWORLD && !underground && r.netherGround >= NETHER_GROUND_MIN
+                && r.villagers < VILLAGERS_MIN) {
+            return new Match("eerie", r.netherGround + " netherrack / magma / nether grass samples on the"
+                    + " overworld surface", false);
+        }
         if (dimension == SlotResolver.END && r.endCityBlocks >= END_CITY_MIN) {
             return new Match("end_megacity", r.endCityBlocks + " purpur / end brick samples", true);
         }
