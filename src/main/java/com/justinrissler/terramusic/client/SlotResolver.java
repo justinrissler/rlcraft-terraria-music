@@ -30,97 +30,139 @@ public final class SlotResolver {
     /** Overrides everything in-world while set (from {@code /terramusic force}). */
     private static volatile String forcedSlot;
 
+    /** A slot and a readable explanation of why it was picked (shown on F3). */
+    public static final class Decision {
+        public final String slot;
+        public final String reason;
+
+        Decision(String slot, String reason) {
+            this.slot = slot;
+            this.reason = reason;
+        }
+    }
+
     public static String resolve(GameContext c) {
+        return decide(c).slot;
+    }
+
+    public static Decision decide(GameContext c) {
         if (!c.inWorld) {
-            return "menu";
+            return new Decision("menu", "not in a world");
         }
         String forced = forcedSlot;
         if (forced != null) {
-            return forced;
+            return new Decision(forced, "forced with /terramusic force (\"/terramusic force off\" to stop)");
         }
         if (c.bossSlot != null) {
-            return c.bossSlot;
+            return new Decision(c.bossSlot, "boss fight: " + c.bossSource);
         }
         // Events play on the overworld surface, as Terraria's invasions and blood moon do
         if (c.dimension == OVERWORLD && !c.underground) {
             String event = EventMapping.slotFor(c.mobEvent);
             if (event != null) {
-                return event;
+                return new Decision(event, "Lycanites mob event \"" + c.mobEvent + "\" (overworld surface)");
             }
             if (c.bloodMoon && !c.day) {
-                return "blood_moon";
+                return new Decision("blood_moon", "blood moon at night (overworld surface)");
             }
         }
+        String why = eventsSkipped(c);
         // Structures, special caves and towns (any dimension, above and below ground)
         if (c.structureSlot != null) {
             if (StructureNames.TOWN.equals(c.structureSlot)) {
-                return c.day ? "town_day" : "town_night";
+                return new Decision(c.day ? "town_day" : "town_night",
+                        "town (" + c.structureReason + "), " + (c.day ? "day" : "night") + why);
             }
-            return c.structureSlot;
+            return new Decision(c.structureSlot, "structure: " + c.structureReason + why);
         }
         if (c.dimension == NETHER) {
-            return "underworld";
+            return new Decision("underworld", "in the Nether, no structure around" + why);
         }
         if (c.dimension == END) {
-            return "end";
+            return new Decision("end", "in the End, no structure around" + why);
         }
         if (c.underground) {
+            String ug = String.format("underground (sky light %d, %d blocks overhead, %s)", c.skyLight, c.cover,
+                    c.groundDepth == UndergroundDetector.NO_DEPTH ? "ground level unknown"
+                            : c.groundDepth + " below the ground around you");
             switch (c.group) {
                 case EVIL:
-                    return "evil_ug";
+                    return new Decision("evil_ug", ug + " in evil biome " + c.biomeId + why);
                 case SNOW:
-                    return "ice_ug";
+                    return new Decision("ice_ug", ug + " in snow biome " + c.biomeId + why);
                 case DESERT:
-                    return "desert_ug";
+                    return new Decision("desert_ug", ug + " in desert biome " + c.biomeId + why);
                 case JUNGLE:
-                    return "jungle_ug";
+                    return new Decision("jungle_ug", ug + " in jungle biome " + c.biomeId + why);
                 case MUSHROOM:
-                    return "mushroom";
+                    return new Decision("mushroom", ug + " in mushroom biome " + c.biomeId + why);
                 default:
-                    return "underground";
+                    return new Decision("underground", ug + ", biome " + c.biomeId + " has no underground music" + why);
             }
         }
         if (c.floating) {
-            return "aether";
+            return new Decision("aether", String.format("floating island: big air gap under you, ground %d+ blocks"
+                    + " below, Y %d >= %d", Settings.floatingMinHeight, (int) c.y, Settings.floatingMinY) + why);
         }
         if (c.y >= Settings.spaceY) {
-            return c.day ? "space_day" : "space";
+            return new Decision(c.day ? "space_day" : "space",
+                    String.format("Y %d >= %d (space), %s", (int) c.y, (int) Settings.spaceY, c.day ? "day" : "night") + why);
         }
+        String biome = " biome " + c.biomeId;
         switch (c.group) {
             case EVIL:
-                return "evil";
+                return new Decision("evil", "evil" + biome + " (biome music beats weather)" + why);
             case EERIE:
-                return "eerie";
+                return new Decision("eerie", "eerie" + biome + " (biome music beats weather)" + why);
             case SNOW:
-                return "ice";
+                return new Decision("ice", "snow" + biome + " (biome music beats weather)" + why);
             default:
                 break;
         }
         if (c.snowingHere) {
-            return "ice";
+            return new Decision("ice", String.format("snowing here (temperature %.2f < 0.15)", c.temperature) + why);
         }
         switch (c.group) {
             case DESERT:
-                return c.worldRaining ? "sandstorm" : "desert";
+                return c.worldRaining
+                        ? new Decision("sandstorm", "desert" + biome + " while it's raining elsewhere: sandstorm" + why)
+                        : new Decision("desert", "desert" + biome + why);
             case JUNGLE:
-                return c.day ? "jungle" : "jungle_night";
+                return new Decision(c.day ? "jungle" : "jungle_night", "jungle" + biome + ", " + (c.day ? "day" : "night") + why);
             case MUSHROOM:
-                return "mushroom";
+                return new Decision("mushroom", "mushroom" + biome + why);
             case OCEAN:
-                return c.day ? "ocean" : "ocean_night";
+                return new Decision(c.day ? "ocean" : "ocean_night", "ocean/beach" + biome + ", " + (c.day ? "day" : "night") + why);
             default:
                 break;
         }
+        String plain = "; biome " + c.biomeId + " has no music of its own";
         if (c.rainingHere) {
             if (c.thundering) {
-                return "storm";
+                return new Decision("storm", "thunderstorm here" + plain + why);
             }
-            return c.morning ? "morning_rain" : "rain";
+            return c.morning
+                    ? new Decision("morning_rain", "raining here in the morning (time 23000-3000)" + plain + why)
+                    : new Decision("rain", "raining here" + plain + why);
         }
         if (c.y >= Settings.highWindY) {
-            return "high_wind";
+            return new Decision("high_wind", String.format("Y %d >= %d (high wind)", (int) c.y, (int) Settings.highWindY) + plain + why);
         }
-        return c.day ? "day" : "night";
+        return new Decision(c.day ? "day" : "night", (c.day ? "daytime" : "nighttime")
+                + " (time " + c.timeOfDay + "), " + c.weatherName() + plain + why);
+    }
+
+    /** Notes why an active event or blood moon isn't playing (they only play on the overworld surface). */
+    private static String eventsSkipped(GameContext c) {
+        boolean surface = c.dimension == OVERWORLD && !c.underground;
+        if (c.mobEvent != null) {
+            return surface ? "; event \"" + c.mobEvent + "\" has no music set"
+                    : "; event \"" + c.mobEvent + "\" only plays on the overworld surface";
+        }
+        if (c.bloodMoon) {
+            return !c.day && !surface ? "; blood moon only plays on the overworld surface" : "";
+        }
+        return "";
     }
 
     /**

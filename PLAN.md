@@ -289,6 +289,10 @@ Built in 0.6.0. See the README's Configuring section for the full layout.
 ## Decision log
 
 - 2026-11-15: Write a new mod instead of forking Musify or MusicEvents (see Background research).
+- 2026-11-15: 0.6.1 after testing 0.5.1 and 0.6.0 (all passed):
+  - Lihzahrd played from a cave next to a Lycanites dungeon, because the scan counts its walls through rock. Lycanites dungeons now need themed floor or ceiling around the player (3 of 10 probes: the first solid block below and above the player's column and the four next to it, passing through water for Stream Shrines). They're no longer remembered as zones.
+  - Next to a Lycanites dungeon but outside it, its spawners no longer count towards Dungeon music either.
+  - F3 shows a "why" line explaining the slot (boss, event, structure reason, underground numbers, biome, weather, altitude), including events that are active but don't apply here, and slots with no tracks.
 - 2026-11-15: Phase 6 config built (0.6.0). Maps merge key by key so updates keep user edits. Defiled Lands moved from a hard-coded rule to the `defiledlands:*` biome override. Feature switches added for blood moon, mob events, structures and Recurrent Complex.
 - 2026-11-15: 0.5.1 after phase 5 testing:
   - Dungeons need 3+ spawners, so the little one-spawner cobblestone rooms are ignored, and dungeons now rank above spider caves.

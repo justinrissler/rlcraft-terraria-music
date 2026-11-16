@@ -19,6 +19,12 @@ public final class ScanResult {
     /** Of those, spawners for spiders / cave spiders. */
     public int spiderSpawners;
     public final Map<Theme, Integer> themes = new EnumMap<>(Theme.class);
+    /**
+     * Themed floors and ceilings right around the player: the first solid block below and above each of
+     * five columns (the player's and the four next to it), so up to 10 per theme. Being inside a
+     * Lycanites dungeon gives high numbers; standing in a cave next to one gives none.
+     */
+    public final Map<Theme, Integer> enclosing = new EnumMap<>(Theme.class);
     /** Quark crystal cave crystals. */
     public int crystals;
     /** Cobwebs. */
@@ -36,6 +42,11 @@ public final class ScanResult {
 
     public int theme(Theme t) {
         Integer n = themes.get(t);
+        return n == null ? 0 : n;
+    }
+
+    public int enclosing(Theme t) {
+        Integer n = enclosing.get(t);
         return n == null ? 0 : n;
     }
 

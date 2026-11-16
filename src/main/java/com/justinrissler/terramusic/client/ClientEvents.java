@@ -28,6 +28,7 @@ public final class ClientEvents {
     private final List<ISound> records = new ArrayList<>();
     private final ContextReader contextReader = new ContextReader();
     private GameContext context = GameContext.menu();
+    private SlotResolver.Decision decision = SlotResolver.decide(GameContext.menu());
     private int ticks;
     private boolean jukeboxNearby;
 
@@ -79,7 +80,8 @@ public final class ClientEvents {
         }
         if (ticks++ % Math.max(1, Settings.resolveIntervalTicks) == 0) {
             context = contextReader.read(mc);
-            engine.setActiveSlot(SlotResolver.resolve(context));
+            decision = SlotResolver.decide(context);
+            engine.setActiveSlot(decision.slot);
         }
     }
 
@@ -137,6 +139,12 @@ public final class ClientEvents {
             head.append(" | jukebox");
         }
         left.add(head.toString());
+        SlotResolver.Decision d = decision;
+        String why = d.reason;
+        if (engine.getSlots().get(d.slot) == null) {
+            why += " (this slot has no tracks, so it's silent)";
+        }
+        addWrapped(left, "  why: ", why);
         GameContext c = context;
         if (c.inWorld) {
             left.add(String.format("  biome %s (%s) | %s (sky %d, cover %d, ground %s)%s",
@@ -171,5 +179,24 @@ public final class ClientEvents {
                     v.target > 0f ? ">" : "-", v.trackKey,
                     VoiceInfo.formatTime(v.positionFrames), VoiceInfo.formatTime(v.totalFrames), v.volume));
         }
+    }
+
+    /** Max characters per F3 line before wrapping, so long reasons stay on screen. */
+    private static final int WRAP = 90;
+
+    /** Adds text after a prefix, wrapped at spaces, with continuation lines indented under the text. */
+    static void addWrapped(List<String> out, String prefix, String text) {
+        String indent = new String(new char[prefix.length() + 2]).replace('\0', ' ');
+        String lead = prefix;
+        while (lead.length() + text.length() > WRAP) {
+            int cut = text.lastIndexOf(' ', WRAP - lead.length());
+            if (cut <= 0) {
+                break;
+            }
+            out.add(lead + text.substring(0, cut));
+            text = text.substring(cut + 1);
+            lead = indent;
+        }
+        out.add(lead + text);
     }
 }

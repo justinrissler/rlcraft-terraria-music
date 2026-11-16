@@ -168,4 +168,25 @@ class SlotResolverTest {
         c.y = 220;
         assertEquals("aether", SlotResolver.resolve(c), "an island in space is still an island");
     }
+
+    @Test
+    void decisionsExplainThemselves() {
+        GameContext c = surface(BiomeGroup.DEFAULT, true);
+        c.biomeId = "minecraft:plains";
+        SlotResolver.Decision d = SlotResolver.decide(c);
+        assertEquals("day", d.slot);
+        assertTrue(d.reason.contains("daytime") && d.reason.contains("minecraft:plains"), d.reason);
+
+        c.underground = true;
+        c.mobEvent = "rudolph";
+        d = SlotResolver.decide(c);
+        assertEquals("underground", d.slot);
+        assertTrue(d.reason.contains("only plays on the overworld surface"), d.reason);
+
+        c.structureSlot = "lihzahrd";
+        c.structureReason = "inside a Lycanites lush dungeon";
+        d = SlotResolver.decide(c);
+        assertEquals("lihzahrd", d.slot);
+        assertTrue(d.reason.startsWith("structure: inside a Lycanites lush dungeon"), d.reason);
+    }
 }

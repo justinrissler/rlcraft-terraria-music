@@ -102,9 +102,7 @@ public final class ContextReader {
                 recComplex.request(mc, c.dimension, feet);
             }
             StructureClassifier.Match match = StructureClassifier.classify(scan, c.dimension, c.underground);
-            ScanResult.Theme theme = scan.strongestTheme();
-            boolean structureBlocks = scan.dungeonBlocks >= 4 || scan.netherBricks >= 8 || scan.endCityBlocks >= 6
-                    || (theme != null && scan.theme(theme) >= 4);
+            boolean structureBlocks = scan.dungeonBlocks >= 4 || scan.netherBricks >= 8 || scan.endCityBlocks >= 6;
             structures.update(c.dimension, feet.getX(), feet.getY(), feet.getZ(),
                     Settings.recurrentComplex ? recComplex.latest() : java.util.Collections.<String>emptyList(),
                     match, structureBlocks);

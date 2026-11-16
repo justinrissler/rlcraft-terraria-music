@@ -43,8 +43,48 @@ public final class StructureScanner {
         ScanResult r = new ScanResult();
         scanSpawners(world, center, r);
         scanBlocks(world, center, r);
+        if (!r.themes.isEmpty()) {
+            scanEnclosing(world, center, r);
+        }
         scanVillagers(world, center, r);
         return r;
+    }
+
+    /** How far down to look for a floor, and up for a ceiling. */
+    static final int FLOOR_DEPTH = 6;
+    static final int CEILING_HEIGHT = 12;
+    private static final int[][] COLUMNS = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+
+    /** Counts themed floors and ceilings around the player (see {@link ScanResult#enclosing}). */
+    private void scanEnclosing(World world, BlockPos c, ScanResult r) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int[] col : COLUMNS) {
+            int x = c.getX() + col[0];
+            int z = c.getZ() + col[1];
+            countTheme(firstSolid(world, pos, x, c.getY() - 1, z, -1, FLOOR_DEPTH), r);
+            countTheme(firstSolid(world, pos, x, c.getY() + 2, z, 1, CEILING_HEIGHT), r);
+        }
+    }
+
+    /** The first block that blocks movement (so water, air, torches and plants are passed through), or null. */
+    private static Block firstSolid(World world, BlockPos.MutableBlockPos pos, int x, int y, int z, int dir, int max) {
+        for (int i = 0; i < max; i++, y += dir) {
+            if (y < 0 || y > 255) {
+                return null;
+            }
+            pos.setPos(x, y, z);
+            net.minecraft.block.state.IBlockState state = world.getBlockState(pos);
+            if (state.getMaterial().blocksMovement()) {
+                return state.getBlock();
+            }
+        }
+        return null;
+    }
+
+    private void countTheme(Block block, ScanResult r) {
+        if (block != null && kindOf(block) == Kind.THEME) {
+            r.enclosing.merge(themeOf.get(block), 1, Integer::sum);
+        }
     }
 
     private void scanSpawners(World world, BlockPos c, ScanResult r) {

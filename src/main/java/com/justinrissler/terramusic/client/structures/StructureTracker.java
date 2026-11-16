@@ -70,7 +70,7 @@ public final class StructureTracker {
             String s = StructureNames.slotFor(name);
             if (s != null && (slot == null || rank(s) > rank(slot))) {
                 slot = s;
-                reason = name;
+                reason = "Recurrent Complex structure " + name;
             }
         }
         // 2. Blocks and spawners

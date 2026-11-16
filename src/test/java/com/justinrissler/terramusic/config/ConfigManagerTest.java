@@ -88,9 +88,11 @@ class ConfigManagerTest {
 
         ScanResult demonic = new ScanResult();
         demonic.themes.put(ScanResult.Theme.DEMONIC, 30);
+        demonic.enclosing.put(ScanResult.Theme.DEMONIC, 8);
         assertEquals("underworld", StructureClassifier.classify(demonic, 0, true).slot);
         ScanResult shadow = new ScanResult();
         shadow.themes.put(ScanResult.Theme.SHADOW, 30);
+        shadow.enclosing.put(ScanResult.Theme.SHADOW, 8);
         assertNull(StructureClassifier.classify(shadow, 0, true), "theme turned off");
     }
 

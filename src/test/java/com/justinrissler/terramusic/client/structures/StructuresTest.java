@@ -70,23 +70,39 @@ class StructuresTest {
 
     // ---- classifier ----
 
+    static ScanResult inside(ScanResult.Theme theme) {
+        ScanResult r = new ScanResult();
+        r.themes.put(theme, 30);
+        r.enclosing.put(theme, 8);
+        return r;
+    }
+
     @Test
     void lycanitesDungeons() {
+        assertEquals("aberrant", StructureClassifier.classify(inside(ScanResult.Theme.ABERRANT), 0, true).slot);
+        assertEquals("lihzahrd", StructureClassifier.classify(inside(ScanResult.Theme.LUSH), 0, true).slot);
+        assertEquals("eerie", StructureClassifier.classify(inside(ScanResult.Theme.SHADOW), 0, true).slot);
+        assertEquals("eerie", StructureClassifier.classify(inside(ScanResult.Theme.ASHEN), 0, true).slot);
+        assertEquals("dungeon", StructureClassifier.classify(inside(ScanResult.Theme.DEMONIC), 0, true).slot);
+    }
+
+    @Test
+    void cavesBesideLycanitesDungeonsDontCount() {
+        // Walls seen through the rock, but stone floor and ceiling: not inside
         ScanResult r = new ScanResult();
-        r.themes.put(ScanResult.Theme.ABERRANT, 30);
-        assertEquals("aberrant", StructureClassifier.classify(r, 0, true).slot);
-        r.themes.clear();
         r.themes.put(ScanResult.Theme.LUSH, 30);
+        r.enclosing.put(ScanResult.Theme.LUSH, 1);
+        assertNull(StructureClassifier.classify(r, 0, true));
+        // ...and its spawners behind the wall don't make it a dungeon either
+        r.spawners = 5;
+        assertNull(StructureClassifier.classify(r, 0, true));
+        // A themed floor and ceiling around you: inside
+        r.enclosing.put(ScanResult.Theme.LUSH, 3);
         assertEquals("lihzahrd", StructureClassifier.classify(r, 0, true).slot);
-        r.themes.clear();
-        r.themes.put(ScanResult.Theme.SHADOW, 30);
-        assertEquals("eerie", StructureClassifier.classify(r, 0, true).slot);
-        r.themes.clear();
-        r.themes.put(ScanResult.Theme.ASHEN, 30);
-        assertEquals("eerie", StructureClassifier.classify(r, 0, true).slot);
-        r.themes.clear();
-        r.themes.put(ScanResult.Theme.DEMONIC, 30);
-        assertEquals("dungeon", StructureClassifier.classify(r, 0, true).slot);
+        // Spawners with no Lycanites dungeon nearby are still a dungeon
+        ScanResult plain = new ScanResult();
+        plain.spawners = 5;
+        assertEquals("dungeon", StructureClassifier.classify(plain, 0, true).slot);
     }
 
     @Test
