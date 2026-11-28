@@ -29,11 +29,11 @@ Music files are read from `<instance>/music/`.
 
 ## Configuring
 
-`config/terramusic/terramusic.json` is written with the defaults on first launch. Saving it reloads it in game within a couple of seconds, and `/terramusic reload` also works. Problems such as a misspelled slot name or broken JSON are shown in chat. A broken file keeps the previous settings.
+`config/terramusic/terramusic.json` starts out nearly empty: put only what you want to change in it, and everything else comes from the defaults (listed in full in `terramusic.defaults.json`). Files from 0.6.0-0.6.2, which copied every default, are slimmed to your changes once, with the original kept as `terramusic.json.v1-backup`. Saving it reloads it in game within a couple of seconds, and `/terramusic reload` also works. Problems such as a misspelled slot name or broken JSON are shown in chat. A broken file keeps the previous settings.
 
 - **Merging:** maps (`slots`, `biomeGroups`, `bosses`, `mobEvents`, `lycanitesDungeons`) merge with the defaults key by key. Add or change only what you want.
 - **Turning things off:** set a value to `""` to turn an entry off, or `[]` to silence a slot.
-- **Lists replace:** lists (`structures`, `bossBarExcludes`) replace the defaults when present.
+- **Lists replace:** lists (`structures`, `bossBarExcludes`) replace the defaults when present, so copy the whole default list before editing it. A list in your file won't pick up rules added in later updates.
 - **Reference copy:** `terramusic.defaults.json` is rewritten every launch with the current defaults.
 
 | Section | What it holds |

@@ -219,7 +219,8 @@ Events play on the overworld surface only, like Terraria's invasions, and take p
 Built in 0.6.0. See the README's Configuring section for the full layout.
 
 - **The file:** `config/terramusic/terramusic.json` has the sections `general` (tuning numbers and feature switches), `slots`, `biomeGroups` (biome ID or `modid:*`), `bosses`, `bossBarExcludes`, `mobEvents` + `mobEventFallback`, `lycanitesDungeons` and `structures`.
-- **First launch:** writes the file with the defaults. `terramusic.defaults.json` is rewritten every launch as a reference.
+- **First launch:** writes a nearly empty file (readme and version). Only your changes go in it, so new defaults keep arriving with updates. `terramusic.defaults.json` is rewritten every launch as a reference.
+- **Upgrading old files:** 0.6.0-0.6.2 copied every default into the file (version 1), which pinned the lists. On load, a version 1 file is slimmed to what differs from the defaults (older default lists count as defaults) and the original is kept as `terramusic.json.v1-backup`.
 - **Merging:** maps merge with the defaults key by key, so updates can add entries without overwriting your edits. `""` / `[]` turns an entry off. Lists replace the defaults.
 - **Live reload:** saving the file reloads it in game within ~2 s, and `/terramusic reload` also works. Problems (unknown slot, group or theme names, broken JSON) are shown in chat and the log, and a broken file keeps the previous settings.
 - **Not in the config:** the priority order and detection thresholds stay in code. They're tuned rules rather than preferences.
@@ -289,6 +290,7 @@ Built in 0.6.0. See the README's Configuring section for the full layout.
 ## Decision log
 
 - 2026-11-15: Write a new mod instead of forking Musify or MusicEvents (see Background research).
+- 2026-11-28: 0.6.3: a new `terramusic.json` holds only the user's changes, and old full-copy files are slimmed once (backup kept). The full copy had pinned the 0.6.0 `structures` list, hiding the 0.6.2 Nether-portal and crater rules.
 - 2026-11-16: 0.6.2:
   - Dark Forest no longer plays Eerie (user: Eerie is for weird, dangerous places, not biomes). No biome is Eerie by default; the group stays available for `biomeGroups` overrides.
   - Researched the 202 Recurrent Complex structures by decoding their block data. The ruined Nether portals (RLCraft_NetherPortal1_Chiom, _2_Felix) and P_Crater stand out with 230-1250 netherrack/magma/nether grass/soul sand blocks on the overworld surface, against at most ~50 for anything else (fireplaces, forges).

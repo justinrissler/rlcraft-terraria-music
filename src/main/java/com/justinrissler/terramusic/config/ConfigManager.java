@@ -2,7 +2,10 @@ package com.justinrissler.terramusic.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import com.justinrissler.terramusic.Settings;
 import com.justinrissler.terramusic.client.BiomeGroup;
 import com.justinrissler.terramusic.client.BossTable;
@@ -18,7 +21,9 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -30,8 +35,9 @@ import java.util.Set;
 
 /**
  * Loads {@code config/terramusic/terramusic.json}, merges it over the built-in defaults, checks it, and
- * applies it to the running mod. Writes the file with defaults on first run, and rewrites
- * {@code terramusic.defaults.json} every time as a reference.
+ * applies it to the running mod. On first run it writes a nearly empty file (only the user's changes go in
+ * it, so new defaults keep arriving with updates), and it rewrites {@code terramusic.defaults.json} every
+ * time as a reference. Old full-copy files (version 1) are slimmed down to the user's changes once.
  */
 public final class ConfigManager {
 
@@ -69,20 +75,28 @@ public final class ConfigManager {
         file.getParentFile().mkdirs();
         write(defaultsFile, defaults);
         if (!file.exists()) {
-            write(file, defaults);
-            log.info("Wrote default config to {}", file);
+            write(file, starter());
+            log.info("Wrote a new config to {}", file);
         }
-        lastModified = file.lastModified();
 
         TerraConfig user;
-        try (Reader r = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
-            user = GSON.fromJson(r, TerraConfig.class);
-        } catch (IOException | JsonParseException e) {
+        try {
+            JsonElement tree;
+            try (Reader r = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
+                tree = new JsonParser().parse(r);
+            }
+            if (tree.isJsonObject() && isFullCopy(tree.getAsJsonObject())) {
+                tree = upgrade(tree.getAsJsonObject(), defaults);
+            }
+            user = GSON.fromJson(tree, TerraConfig.class);
+        } catch (IOException | JsonParseException | IllegalStateException e) {
             String msg = "Couldn't read " + file.getName() + ": " + rootMessage(e) + " (keeping the previous settings)";
             log.error(msg);
             problems.add(msg);
+            lastModified = file.lastModified();
             return problems;
         }
+        lastModified = file.lastModified();
         TerraConfig merged = merge(defaults, user == null ? new TerraConfig() : user);
         problems.addAll(validate(merged));
         for (String p : problems) {
@@ -91,6 +105,78 @@ public final class ConfigManager {
         active = merged;
         apply(merged);
         return problems;
+    }
+
+    /** What a new terramusic.json holds: the readme and version, nothing else. */
+    static JsonObject starter() {
+        TerraConfig c = new TerraConfig();
+        JsonObject o = new JsonObject();
+        o.addProperty("_readme", c._readme);
+        o.addProperty("version", TerraConfig.CURRENT_VERSION);
+        return o;
+    }
+
+    /** A file written by 0.6.0-0.6.2, which copied every default into it. */
+    static boolean isFullCopy(JsonObject o) {
+        JsonElement v = o.get("version");
+        return v != null && v.isJsonPrimitive() && v.getAsJsonPrimitive().isNumber() && v.getAsInt() < 2;
+    }
+
+    /** Backs up an old full-copy file and rewrites it with only the user's changes. */
+    private JsonObject upgrade(JsonObject old, TerraConfig defaults) throws IOException {
+        JsonObject slim = slim(old, defaults);
+        File backup = new File(file.getParentFile(), file.getName() + ".v1-backup");
+        Files.copy(file.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        write(file, slim);
+        log.info("Upgraded {}: kept only the settings that differ from the defaults (old file saved as {})",
+                file, backup.getName());
+        return slim;
+    }
+
+    /** Structure rules added after 0.6.0, so an untouched 0.6.0 list is recognised as the old default. */
+    private static final List<String> STRUCTURES_ADDED_SINCE_V1 = Arrays.asList("NetherPortal", "P_Crater");
+
+    /**
+     * The readme, the current version, and only the parts of {@code user} that differ from the defaults
+     * (map entries one by one; lists and other values whole). Lists that match an older default count as
+     * defaults too.
+     */
+    static JsonObject slim(JsonObject user, TerraConfig defaults) {
+        JsonObject d = GSON.toJsonTree(defaults).getAsJsonObject();
+        JsonObject out = starter();
+        for (Map.Entry<String, JsonElement> e : user.entrySet()) {
+            String key = e.getKey();
+            JsonElement value = e.getValue();
+            JsonElement def = d.get(key);
+            if ("_readme".equals(key) || "version".equals(key) || value.equals(def)
+                    || ("structures".equals(key) && value.equals(oldDefaultStructures(defaults)))) {
+                continue;
+            }
+            if (value.isJsonObject() && def != null && def.isJsonObject()) {
+                JsonObject changed = new JsonObject();
+                for (Map.Entry<String, JsonElement> sub : value.getAsJsonObject().entrySet()) {
+                    if (!sub.getValue().equals(def.getAsJsonObject().get(sub.getKey()))) {
+                        changed.add(sub.getKey(), sub.getValue());
+                    }
+                }
+                if (!changed.entrySet().isEmpty()) {
+                    out.add(key, changed);
+                }
+            } else {
+                out.add(key, value);
+            }
+        }
+        return out;
+    }
+
+    private static JsonElement oldDefaultStructures(TerraConfig defaults) {
+        List<StructureNames.Rule> rules = new ArrayList<>();
+        for (StructureNames.Rule r : defaults.structures) {
+            if (!STRUCTURES_ADDED_SINCE_V1.contains(r.contains)) {
+                rules.add(r);
+            }
+        }
+        return GSON.toJsonTree(rules);
     }
 
     /** True if the file changed on disk since it was last loaded. */
@@ -264,7 +350,7 @@ public final class ConfigManager {
         }
     }
 
-    private void write(File f, TerraConfig c) {
+    private void write(File f, Object c) {
         try (Writer w = Files.newBufferedWriter(f.toPath(), StandardCharsets.UTF_8)) {
             GSON.toJson(c, w);
         } catch (IOException e) {

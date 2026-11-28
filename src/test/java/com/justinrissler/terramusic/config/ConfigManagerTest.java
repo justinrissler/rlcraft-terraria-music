@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -112,6 +113,9 @@ class ConfigManagerTest {
         ConfigManager m = new ConfigManager(dir, LogManager.getLogger("test"));
         assertTrue(m.load().isEmpty());
         assertTrue(m.file().exists());
+        String fresh = new String(Files.readAllBytes(m.file().toPath()), StandardCharsets.UTF_8);
+        assertFalse(fresh.contains("\"structures\""), "a new file doesn't copy the defaults: " + fresh);
+        assertFalse(fresh.contains("\"general\""), fresh);
         assertTrue(new File(m.file().getParentFile(), "terramusic.defaults.json").exists());
 
         Files.write(m.file().toPath(), "{ \"general\": { \"fadeSeconds\": 4 } }".getBytes(StandardCharsets.UTF_8));
@@ -122,5 +126,58 @@ class ConfigManagerTest {
         List<String> problems = m.load();
         assertEquals(1, problems.size());
         assertEquals(4f, Settings.fadeSeconds, "a broken file keeps the previous settings");
+    }
+
+    /** What 0.6.0-0.6.2 wrote on first launch: every default, before NetherPortal / P_Crater existed. */
+    private static TerraConfig oldFullCopy() {
+        TerraConfig c = TerraConfig.defaults();
+        c.version = 1;
+        List<StructureNames.Rule> rules = new ArrayList<>();
+        for (StructureNames.Rule r : c.structures) {
+            if (!r.contains.equals("NetherPortal") && !r.contains.equals("P_Crater")) {
+                rules.add(r);
+            }
+        }
+        c.structures = rules;
+        return c;
+    }
+
+    @Test
+    void oldFullCopyIsSlimmedToTheUsersChanges() throws Exception {
+        File dir = Files.createTempDirectory("terramusic-config").toFile();
+        ConfigManager m = new ConfigManager(dir, LogManager.getLogger("test"));
+        TerraConfig old = oldFullCopy();
+        old.general.fadeSeconds = 3f;
+        old.bosses.put("minecraft:wither", "boss_twins");
+        m.file().getParentFile().mkdirs();
+        Files.write(m.file().toPath(), ConfigManager.GSON.toJson(old).getBytes(StandardCharsets.UTF_8));
+
+        assertTrue(m.load().isEmpty());
+        assertEquals("eerie", StructureNames.slotFor("RLCraft_NetherPortal1_Chiom"), "new default rules apply");
+        assertEquals(3f, Settings.fadeSeconds, "the user's change is kept");
+        assertEquals("boss_twins", BossTable.BOSSES.get("minecraft:wither"));
+
+        String now = new String(Files.readAllBytes(m.file().toPath()), StandardCharsets.UTF_8);
+        com.google.gson.JsonObject o = new com.google.gson.JsonParser().parse(now).getAsJsonObject();
+        assertEquals(2, o.get("version").getAsInt());
+        assertNull(o.get("structures"), now);
+        assertNull(o.get("slots"), now);
+        assertEquals(1, o.getAsJsonObject("general").entrySet().size(), now);
+        assertEquals(1, o.getAsJsonObject("bosses").entrySet().size(), now);
+        assertTrue(new File(m.file().getParentFile(), "terramusic.json.v1-backup").exists());
+        assertFalse(m.changedOnDisk(), "rewriting the file doesn't trigger a reload");
+    }
+
+    @Test
+    void editedOldListsAreKept() {
+        TerraConfig old = oldFullCopy();
+        old.structures.remove(0);
+        old.bossBarExcludes = new ArrayList<>(old.bossBarExcludes);
+        old.bossBarExcludes.add("Lunar");
+        com.google.gson.JsonObject slim = ConfigManager.slim(
+                ConfigManager.GSON.toJsonTree(old).getAsJsonObject(), TerraConfig.defaults());
+        assertEquals(old.structures.size(), slim.getAsJsonArray("structures").size());
+        assertTrue(slim.has("bossBarExcludes"));
+        assertFalse(slim.has("mobEvents"));
     }
 }

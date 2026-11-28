@@ -21,14 +21,19 @@ import java.util.Map;
  */
 public final class TerraConfig {
 
-    public String _readme = "Terra Music config. Saved changes reload in game within a couple of seconds "
-            + "(or use /terramusic reload). Maps merge with the defaults key by key: add or change entries freely; "
+    public String _readme = "Terra Music config. Only put what you want to change here: everything else comes "
+            + "from the built-in defaults (all listed in terramusic.defaults.json, rewritten every launch), so "
+            + "updates keep adding new defaults. Saved changes reload in game within a couple of seconds (or use "
+            + "/terramusic reload). Maps ('general', 'slots', 'bosses', ...) merge with the defaults key by key; "
             + "set a value to \"\" (or [] for slots) to turn that entry off. Lists ('structures', 'bossBarExcludes') "
-            + "replace the defaults when present. Current defaults are always in terramusic.defaults.json. "
+            + "replace the defaults completely when present, so copy the whole default list before editing one. "
             + "Track keys: file name without the album prefix, track number and .ogg (see /terramusic slots). "
             + "Biome groups: evil, eerie, snow, desert, jungle, mushroom, ocean, default.";
 
-    public int version = 1;
+    /** File format: 1 = 0.6.0-0.6.2, which wrote every default into the file; 2 = only the user's changes. */
+    public static final int CURRENT_VERSION = 2;
+
+    public int version = CURRENT_VERSION;
 
     /** Tuning numbers. */
     public General general = new General();
