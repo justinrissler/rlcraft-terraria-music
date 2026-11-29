@@ -33,19 +33,22 @@ Music files are read from `<instance>/music/`.
 
 - **Merging:** maps (`slots`, `biomeGroups`, `bosses`, `mobEvents`, `lycanitesDungeons`) merge with the defaults key by key. Add or change only what you want.
 - **Turning things off:** set a value to `""` to turn an entry off, or `[]` to silence a slot.
-- **Lists replace:** lists (`structures`, `bossBarExcludes`) replace the defaults when present, so copy the whole default list before editing it. A list in your file won't pick up rules added in later updates.
+- **Structure rules add:** your `structures` rules are checked before the default rules (first match wins), so list only the ones you want. A rule with `"slot": ""` stops a name from turning music on, which is how to switch off a default rule.
+- **`bossBarExcludes` replaces:** when present, it replaces the default list.
 - **Reference copy:** `terramusic.defaults.json` is rewritten every launch with the current defaults.
 
 | Section | What it holds |
 |---|---|
 | `general` | Crossfade time, volume, focus pause, altitude bands, boss ranges, feature switches |
 | `slots` | Slot → track keys. Keys are the file name without the album prefix, track number and `.ogg`, e.g. `overworld_day`. `/terramusic slots` lists them. |
-| `biomeGroups` | Biome ID or `modid:*` → `evil`, `eerie`, `snow`, `desert`, `jungle`, `mushroom`, `ocean`, `default`. Biomes not listed use their Forge tags. `biome-groups.txt` shows where every biome landed. |
+| `biomeGroups` | Biome ID or `modid:*` → `evil`, `eerie`, `hallow`, `snow`, `desert`, `jungle`, `mushroom`, `ocean`, `default`. Biomes not listed use their Forge tags. `biome-groups.txt` shows where every biome landed. |
 | `bosses` | Mob ID → boss slot. `entity-ids.txt` and `/terramusic nearby` list mob IDs. |
 | `bossBarExcludes` | Boss bar names that never trigger the Boss 1 fallback |
 | `mobEvents`, `mobEventFallback` | Lycanites mob event → slot |
 | `lycanitesDungeons` | Lycanites dungeon theme → slot |
-| `structures` | Recurrent Complex structure name rules, checked in order (singleplayer) |
+| `structures` | Recurrent Complex structure name rules, checked in order ahead of the defaults (singleplayer) |
+
+**Per-world memory:** remembered dungeons, and whether the intro has played, are kept on your computer in `config/terramusic/worlds/` (one file per singleplayer world or server address), so nothing is needed on a server. A world that is younger than when it was last saved, because it was deleted and recreated under the same name or the server was reset, starts fresh.
 
 ## Commands
 

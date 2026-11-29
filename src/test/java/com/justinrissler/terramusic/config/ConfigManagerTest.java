@@ -67,14 +67,17 @@ class ConfigManagerTest {
     }
 
     @Test
-    void listsReplaceDefaults() {
-        TerraConfig c = parse("{ \"structures\": [ { \"contains\": \"Cathedral\", \"slot\": \"eerie\" } ],"
+    void structureRulesGoAheadOfTheDefaults() {
+        TerraConfig c = parse("{ \"structures\": [ { \"contains\": \"Cathedral\", \"slot\": \"eerie\" },"
+                + " { \"contains\": \"WitchTower\", \"slot\": \"\" } ],"
                 + " \"bossBarExcludes\": [ \"Lunar\" ] }");
         ConfigManager.apply(c);
-        assertEquals("eerie", StructureNames.slotFor("P_CathedralOfMadness"));
-        assertNull(StructureNames.slotFor("P_PlainsCity"), "only the user's rules apply");
+        assertEquals("eerie", StructureNames.slotFor("P_CathedralOfMadness"), "the user's rule wins");
+        assertEquals(StructureNames.TOWN, StructureNames.slotFor("P_PlainsCity"), "default rules still apply");
+        assertEquals("eerie", StructureNames.slotFor("RLCraft_NetherPortal1_Chiom"), "including new ones");
+        assertNull(StructureNames.slotFor("WitchTower_2"), "\"\" turns a default rule off");
         assertTrue(BossTable.BOSS_BAR_EXCLUDES.contains("lunar"));
-        assertFalse(BossTable.BOSS_BAR_EXCLUDES.contains("blight"));
+        assertFalse(BossTable.BOSS_BAR_EXCLUDES.contains("blight"), "bossBarExcludes still replaces");
     }
 
     @Test

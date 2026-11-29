@@ -12,7 +12,7 @@ import java.util.Map;
 
 /** Terraria-style biome families that pick the music. */
 public enum BiomeGroup {
-    EVIL, EERIE, SNOW, DESERT, JUNGLE, MUSHROOM, OCEAN, DEFAULT;
+    EVIL, EERIE, HALLOW, SNOW, DESERT, JUNGLE, MUSHROOM, OCEAN, DEFAULT;
 
     /**
      * Default biome overrides, checked before the Forge biome tags. Keys are biome IDs, or
@@ -28,6 +28,7 @@ public enum BiomeGroup {
         m.put("defiledlands:*", EVIL);
         m.put("srparasites:biome_parasite", EVIL);
         m.put("iceandfire:glacier", SNOW);
+        m.put("minecraft:mutated_forest", HALLOW); // Flower Forest: the pack's prettiest, rarest biome
         DEFAULT_OVERRIDES = Collections.unmodifiableMap(m);
         overrides = DEFAULT_OVERRIDES;
     }

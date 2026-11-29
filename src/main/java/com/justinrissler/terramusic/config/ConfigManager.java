@@ -87,6 +87,8 @@ public final class ConfigManager {
             }
             if (tree.isJsonObject() && isFullCopy(tree.getAsJsonObject())) {
                 tree = upgrade(tree.getAsJsonObject(), defaults);
+            } else if (tree.isJsonObject()) {
+                refreshReadme(tree.getAsJsonObject());
             }
             user = GSON.fromJson(tree, TerraConfig.class);
         } catch (IOException | JsonParseException | IllegalStateException e) {
@@ -131,6 +133,16 @@ public final class ConfigManager {
         log.info("Upgraded {}: kept only the settings that differ from the defaults (old file saved as {})",
                 file, backup.getName());
         return slim;
+    }
+
+    /** Keeps the explanation at the top of the file current with this version (nothing else changes). */
+    private void refreshReadme(JsonObject o) {
+        String readme = new TerraConfig()._readme;
+        JsonElement old = o.get("_readme");
+        if (old != null && old.isJsonPrimitive() && !readme.equals(old.getAsString())) {
+            o.addProperty("_readme", readme);
+            write(file, o);
+        }
     }
 
     /** Structure rules added after 0.6.0, so an untouched 0.6.0 list is recognised as the old default. */
@@ -184,7 +196,10 @@ public final class ConfigManager {
         return file.exists() && file.lastModified() != lastModified;
     }
 
-    /** Defaults with the user's values laid over them (maps merged key by key, lists replaced). */
+    /**
+     * Defaults with the user's values laid over them: maps merged key by key, the user's structure rules
+     * ahead of the default ones (first match wins), other lists replaced.
+     */
     static TerraConfig merge(TerraConfig defaults, TerraConfig user) {
         TerraConfig c = new TerraConfig();
         c.general = user.general != null ? user.general : defaults.general;
@@ -195,7 +210,19 @@ public final class ConfigManager {
         c.mobEvents = mergeMap(defaults.mobEvents, user.mobEvents);
         c.mobEventFallback = user.mobEventFallback != null ? user.mobEventFallback : defaults.mobEventFallback;
         c.lycanitesDungeons = mergeMap(defaults.lycanitesDungeons, user.lycanitesDungeons);
-        c.structures = user.structures != null ? user.structures : defaults.structures;
+        c.structures = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        List<StructureNames.Rule> all = new ArrayList<>();
+        if (user.structures != null) {
+            all.addAll(user.structures);
+        }
+        all.addAll(defaults.structures);
+        for (StructureNames.Rule r : all) {
+            // A later copy of the same rule can never match first, so drop it (e.g. a copied default list)
+            if (r == null || r.contains == null || seen.add(r.contains.toLowerCase(Locale.ROOT) + "\n" + r.slot)) {
+                c.structures.add(r);
+            }
+        }
         return c;
     }
 

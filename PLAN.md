@@ -126,7 +126,9 @@ Built in 0.5.0. A scan runs about once a second:
 
 ### 4. Slot resolver (priority order, highest first)
 
+0. **End credits** screen → Journey's End – Credits. **Just joined**: Title Screen keeps playing for ~2 s until the world's age arrives.
 1. **Boss**: a mapped mob you're fighting, else the Boss 1 fallback
+1b. **Intro**: first time in a brand-new world (under 2 minutes old) → The Journey Begins, once per world. It ends with the track, or when a boss takes over.
 2. **Event** (overworld surface): Lycanites mob events, then the blood moon (night only)
 3. **Structure** (any dimension): Nether City / End MegaCity / Lycanites theme, then Dungeon, then gem cave / spider cave
 4. **Town**: Town Day / Town Night
@@ -172,6 +174,9 @@ Menu: Title Screen / Alternate Title.
 | invasion_* | Lycanites mob events, mapped by theme (see below) | Goblin Army, Pirate Invasion, Pumpkin Moon, Frost Moon, Old One's Army, Eclipse, Slime Rain, Martian Madness |
 | boss | fallback | Boss 1 (Eye of Cthulhu) |
 | menu | title screen | Title Screen, Alternate Title |
+| intro | first time in a brand-new world, once | The Journey Begins |
+| credits | End credits screen | Journey's End – Credits |
+| hallow / hallow_ug | `hallow` biome group (default: Flower Forest, `minecraft:mutated_forest`) | The Hallow / Underground Hallow |
 
 ### Boss mapping
 
@@ -221,7 +226,8 @@ Built in 0.6.0. See the README's Configuring section for the full layout.
 - **The file:** `config/terramusic/terramusic.json` has the sections `general` (tuning numbers and feature switches), `slots`, `biomeGroups` (biome ID or `modid:*`), `bosses`, `bossBarExcludes`, `mobEvents` + `mobEventFallback`, `lycanitesDungeons` and `structures`.
 - **First launch:** writes a nearly empty file (readme and version). Only your changes go in it, so new defaults keep arriving with updates. `terramusic.defaults.json` is rewritten every launch as a reference.
 - **Upgrading old files:** 0.6.0-0.6.2 copied every default into the file (version 1), which pinned the lists. On load, a version 1 file is slimmed to what differs from the defaults (older default lists count as defaults) and the original is kept as `terramusic.json.v1-backup`.
-- **Merging:** maps merge with the defaults key by key, so updates can add entries without overwriting your edits. `""` / `[]` turns an entry off. Lists replace the defaults.
+- **Merging:** maps merge with the defaults key by key, so updates can add entries without overwriting your edits. `""` / `[]` turns an entry off. The user's `structures` rules go ahead of the default rules (0.6.5; a rule with `"slot": ""` switches a default off), and `bossBarExcludes` replaces the default list.
+- **Per-world memory** (0.6.5): remembered dungeon zones (up to 1024) and whether the intro played are saved client-side in `config/terramusic/worlds/<sp_folder or mp_address>.json`. A world younger than its saved age (recreated, or a server reset) starts fresh.
 - **Live reload:** saving the file reloads it in game within ~2 s, and `/terramusic reload` also works. Problems (unknown slot, group or theme names, broken JSON) are shown in chat and the log, and a broken file keeps the previous settings.
 - **Not in the config:** the priority order and detection thresholds stay in code. They're tuned rules rather than preferences.
 - **Track files** stay in the instance `music/` folder.
@@ -244,11 +250,26 @@ Built in 0.6.0. See the README's Configuring section for the full layout.
 2. **Engine.** Mixer, voices, crossfade, re-pick on track end, volume sync, muting vanilla music, menu music, F3 debug lines. ✅ Built in 0.2.0, with unit tests passing on the real tracks. Verified in game 2026-11-15. Also added early: a stand-in day/night switch, `/terramusic force|fade|skip|status|slots|reload`, and title music during the loading screen.
 3. **Core rules.** Day/night, underground, rain/storm/snow, biome map with underground variants, Nether and End, altitude. ✅ Built in 0.3.0, with unit tests for the rules and underground cases. Verified in game 2026-11-15, except the Nether and End.
 4. **Events and bosses.** Blood moon, Lycanites events, boss bars plus the mob map, the dragon fighting check. ✅ Built in 0.4.0–0.4.2, with unit tests. Verified in game 2026-11-15; startup check confirmed all 15 boss IDs exist. Known: parts of a floating dungeon tower (ledges, near the bottom) play Aether until phase 5's structure detection, which outranks altitude, puts Dungeon music there.
-5. **Structures.** Spawner and block signature scanner, Lycanites themes, gem and spider caves, generic dungeons (including Battle Towers: Dungeon music inside, Golem only once you reach him), towns, the singleplayer Recurrent Complex reader. 🔶 Built in 0.5.0, with unit tests for names, classification, debounce, remembered dungeons and priorities. In-game test still to do.
-6. **Config and polish.** JSON config with reload, commands, performance pass. 🔶 Config built in 0.6.0 with unit tests (merge, validation, broken files). In-game check and performance pass still to do.
+5. **Structures.** Spawner and block signature scanner, Lycanites themes, gem and spider caves, generic dungeons (including Battle Towers: Dungeon music inside, Golem only once you reach him), towns, the singleplayer Recurrent Complex reader. ✅ Built in 0.5.0, with unit tests for names, classification, debounce, remembered dungeons and priorities. Verified in game 2026-11-29, except "Lycanites dungeon music only inside" (0.6.1).
+6. **Config and polish.** JSON config with reload, commands, performance pass. 🔶 Config built in 0.6.0 with unit tests (merge, validation, broken files); verified in game 2026-11-29 (including the 0.6.3 slimming). Performance pass still to do.
 7. **Playtest.** Go through the scenario checklist below, then tune.
 
 ## Playtest checklist
+
+Recent changes (2026-11-29):
+
+- [ ] Lycanites dungeon music only once you're inside, not from a cave next to one (0.6.1)
+- [x] F3 "why" line (0.6.1)
+- [x] Dark Forest back to normal day/night music (0.6.2)
+- [x] Ruined Nether portals and the crater play Eerie (0.6.2)
+- [x] Old full-copy config slimmed to the user's changes (0.6.3)
+- [x] Spider caves detected by cobbedstone, still playing after the webs are cleared (0.6.4)
+- [ ] Flower Forest plays The Hallow (0.6.5)
+- [ ] A brand-new world plays The Journey Begins once, then normal music; rejoining doesn't replay it (0.6.5)
+- [ ] The End credits play Journey's End (0.6.5)
+- [ ] Remembered dungeons still play after leaving and rejoining the world (0.6.5)
+
+Original checklist:
 
 - [ ] Day music re-picks randomly when a track ends (repeats are possible)
 - [ ] Walking between forest and desert repeatedly crossfades without silence; both tracks keep their place
@@ -290,6 +311,13 @@ Built in 0.6.0. See the README's Configuring section for the full layout.
 ## Decision log
 
 - 2026-11-15: Write a new mod instead of forking Musify or MusicEvents (see Background research).
+- 2026-11-29: 0.6.5, from the unused-tracks and enhancement list:
+  - The Hallow: a `hallow` biome group, defaulting to Flower Forest (the pack's rarest, most colourful biome; Traverse's meadow and lush hills are left as config options). Underground there plays Underground Hallow.
+  - The Journey Begins plays once when you first join a world under 2 minutes old. The client world's age reads 0 until the server's first time update, so the title music holds for ~2 s after joining (up to 10 s; no intro if the age never arrives). It ends a crossfade before the track does, or when a boss takes over.
+  - Journey's End – Credits plays on the End credits screen (above everything but `/terramusic force`).
+  - Remembered dungeon zones are saved per world on the client (`config/terramusic/worlds/`), so they survive rejoining; the cap went from 128 to 1024. Feasible client-side because only the client's own detections are stored.
+  - `structures` rules from the config now go ahead of the defaults instead of replacing them; exact duplicates are dropped. The readme at the top of an existing `terramusic.json` is refreshed to match the version.
+  - User's in-game results: everything from 0.6.1–0.6.4 works, except "Lycanites music only inside" (not tested yet).
 - 2026-11-29: 0.6.4: spider caves are detected by Quark cobbedstone instead of cobwebs (user's idea), so the music keeps playing after the webs are cleared. The mineshaft exclusion is gone, since mineshafts have no cobbedstone. Web-filled caves that aren't Quark nests no longer count.
 - 2026-11-28: 0.6.3: a new `terramusic.json` holds only the user's changes, and old full-copy files are slimmed once (backup kept). The full copy had pinned the 0.6.0 `structures` list, hiding the 0.6.2 Nether-portal and crater rules.
 - 2026-11-16: 0.6.2:

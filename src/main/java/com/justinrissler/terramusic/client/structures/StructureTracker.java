@@ -1,6 +1,7 @@
 package com.justinrissler.terramusic.client.structures;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 
@@ -10,8 +11,9 @@ import java.util.List;
  *   <li>A new structure has to be seen {@link #ENTER_SCANS} scans in a row before it takes over, and the
  *   current one is kept until it's been missing for {@link #EXIT_SCANS} scans, so walking along a dungeon
  *   wall or past a window doesn't flicker.</li>
- *   <li>Dungeon-like areas are remembered for the session (per dimension), so clearing a dungeon's
- *   spawners doesn't end its music while you're still inside, as long as its blocks are still around.</li>
+ *   <li>Dungeon-like areas are remembered (per dimension), so clearing a dungeon's spawners doesn't end
+ *   its music while you're still inside, as long as its blocks are still around. They're saved per world
+ *   (see {@link #exportZones} / {@link #importZones}), so they survive leaving and rejoining.</li>
  * </ul>
  * Pure (no Minecraft calls), for testing.
  */
@@ -21,7 +23,7 @@ public final class StructureTracker {
     static final int EXIT_SCANS = 3;
     static final int ZONE_RADIUS = 20;
     static final int ZONE_HEIGHT = 10;
-    static final int MAX_ZONES = 128;
+    static final int MAX_ZONES = 1024;
 
     private static final class Zone {
         final int dimension;
@@ -46,7 +48,18 @@ public final class StructureTracker {
         }
     }
 
+    /** A remembered zone as saved to disk (plain fields for Gson). */
+    public static final class SavedZone {
+        public int dimension;
+        public int x;
+        public int y;
+        public int z;
+        public String slot;
+        public String reason;
+    }
+
     private final Deque<Zone> zones = new ArrayDeque<>();
+    private boolean zonesChanged;
     private String current;
     private String currentReason;
     private String candidate;
@@ -139,6 +152,42 @@ public final class StructureTracker {
         while (zones.size() > MAX_ZONES) {
             zones.removeLast();
         }
+        zonesChanged = true;
+    }
+
+    /** Remembered zones, newest first, for saving. */
+    public List<SavedZone> exportZones() {
+        List<SavedZone> out = new ArrayList<>(zones.size());
+        for (Zone zone : zones) {
+            SavedZone s = new SavedZone();
+            s.dimension = zone.dimension;
+            s.x = zone.x;
+            s.y = zone.y;
+            s.z = zone.z;
+            s.slot = zone.slot;
+            s.reason = zone.reason;
+            out.add(s);
+        }
+        return out;
+    }
+
+    /** Adds saved zones (newest first) behind any found since joining. Bad entries are skipped. */
+    public void importZones(List<SavedZone> saved) {
+        if (saved == null) {
+            return;
+        }
+        for (SavedZone s : saved) {
+            if (s != null && s.slot != null && !s.slot.isEmpty() && zones.size() < MAX_ZONES) {
+                zones.addLast(new Zone(s.dimension, s.x, s.y, s.z, s.slot, s.reason == null ? s.slot : s.reason));
+            }
+        }
+    }
+
+    /** True once after a zone was added (so the caller saves). */
+    public boolean takeZonesChanged() {
+        boolean changed = zonesChanged;
+        zonesChanged = false;
+        return changed;
     }
 
     /** Named/specific structures beat generic ones; towns rank lowest. */
@@ -182,5 +231,6 @@ public final class StructureTracker {
     /** Forget remembered dungeons (e.g. switching worlds or servers). */
     public void forgetZones() {
         zones.clear();
+        zonesChanged = false;
     }
 }

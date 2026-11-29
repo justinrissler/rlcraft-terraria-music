@@ -323,4 +323,22 @@ class StructuresTest {
         c.bossSlot = "boss_golem";
         assertEquals("boss_golem", SlotResolver.resolve(c));
     }
+
+    @Test
+    void rememberedZonesSurviveSavingAndLoading() {
+        StructureTracker t = new StructureTracker();
+        t.update(0, 0, 40, 0, NONE, dungeon(), true);
+        assertTrue(t.takeZonesChanged());
+        assertTrue(!t.takeZonesChanged(), "reported once");
+        List<StructureTracker.SavedZone> saved = t.exportZones();
+        assertEquals(1, saved.size());
+
+        StructureTracker later = new StructureTracker(); // rejoined the world
+        later.importZones(saved);
+        for (int i = 0; i < 3; i++) {
+            later.update(0, 8, 42, -6, NONE, null, true);
+        }
+        assertEquals("dungeon", later.current());
+        assertTrue(later.currentReason().contains("remembered"));
+    }
 }

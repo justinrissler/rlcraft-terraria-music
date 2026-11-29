@@ -7,6 +7,12 @@ package com.justinrissler.terramusic.client;
 public final class GameContext {
 
     public boolean inWorld;
+    /** Just joined: the title music holds for a moment while the world's age arrives (see {@link Intro}). */
+    public boolean joining;
+    /** The Journey Begins: first time in a brand-new world. */
+    public boolean intro;
+    /** The End credits screen is showing. */
+    public boolean credits;
     public int dimension;
     public String biomeId = "?";
     public BiomeGroup group = BiomeGroup.DEFAULT;

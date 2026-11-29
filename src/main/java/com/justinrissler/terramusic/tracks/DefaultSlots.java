@@ -18,6 +18,9 @@ public final class DefaultSlots {
         Map<String, List<String>> m = new LinkedHashMap<>();
         // Menu
         put(m, "menu", "title_screen", "alt_title");
+        // Once, when you first join a brand-new world; and the End credits
+        put(m, "intro", "the_journey_begins");
+        put(m, "credits", "journey's_end_-_credits");
         // Surface defaults & weather
         put(m, "day", "overworld_day", "alternate_day");
         put(m, "night", "overworld_night");
@@ -44,6 +47,8 @@ public final class DefaultSlots {
         put(m, "mushroom", "mushrooms");
         put(m, "evil", "corruption", "crimson");
         put(m, "evil_ug", "underground_corruption", "underground_crimson");
+        put(m, "hallow", "the_hallow");
+        put(m, "hallow_ug", "underground_hallow");
         // Dimensions
         put(m, "underworld", "underworld");
         put(m, "end", "graveyard");

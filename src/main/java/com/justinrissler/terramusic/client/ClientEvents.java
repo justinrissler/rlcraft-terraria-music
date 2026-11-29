@@ -6,6 +6,7 @@ import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextFormatting;
 import com.justinrissler.terramusic.audio.MusicEngine;
 import com.justinrissler.terramusic.audio.VoiceInfo;
+import com.justinrissler.terramusic.tracks.Playlist;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.ISound;
 import net.minecraft.entity.player.EntityPlayer;
@@ -82,7 +83,28 @@ public final class ClientEvents {
             context = contextReader.read(mc);
             decision = SlotResolver.decide(context);
             engine.setActiveSlot(decision.slot);
+            followIntro();
         }
+    }
+
+    /** Tells the intro how its track is doing, so it ends with the track (see {@link Intro}). */
+    private void followIntro() {
+        Intro intro = contextReader.intro();
+        if (!intro.playing()) {
+            return;
+        }
+        Playlist playlist = engine.getSlots().get("intro");
+        VoiceInfo voice = null;
+        if (playlist != null) {
+            for (VoiceInfo v : engine.getVoices()) {
+                if (v.target > 0f && v.playlistId.equals(playlist.id)) {
+                    voice = v;
+                }
+            }
+        }
+        intro.progress(System.currentTimeMillis(), playlist != null, voice != null,
+                voice == null ? 0 : voice.positionFrames, voice == null ? -1 : voice.totalFrames,
+                (long) (Settings.fadeSeconds * MusicEngine.SAMPLE_RATE));
     }
 
     /** The config file was saved: reload it and say so in chat (with any problems). */

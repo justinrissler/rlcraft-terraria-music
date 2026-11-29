@@ -25,10 +25,11 @@ public final class TerraConfig {
             + "from the built-in defaults (all listed in terramusic.defaults.json, rewritten every launch), so "
             + "updates keep adding new defaults. Saved changes reload in game within a couple of seconds (or use "
             + "/terramusic reload). Maps ('general', 'slots', 'bosses', ...) merge with the defaults key by key; "
-            + "set a value to \"\" (or [] for slots) to turn that entry off. Lists ('structures', 'bossBarExcludes') "
-            + "replace the defaults completely when present, so copy the whole default list before editing one. "
+            + "set a value to \"\" (or [] for slots) to turn that entry off. 'structures' rules are checked before "
+            + "the default rules (first match wins), so add only the ones you want; a rule with \"slot\": \"\" stops "
+            + "matching names turning music on. 'bossBarExcludes' replaces the default list when present. "
             + "Track keys: file name without the album prefix, track number and .ogg (see /terramusic slots). "
-            + "Biome groups: evil, eerie, snow, desert, jungle, mushroom, ocean, default.";
+            + "Biome groups: evil, eerie, hallow, snow, desert, jungle, mushroom, ocean, default.";
 
     /** File format: 1 = 0.6.0-0.6.2, which wrote every default into the file; 2 = only the user's changes. */
     public static final int CURRENT_VERSION = 2;
@@ -59,7 +60,7 @@ public final class TerraConfig {
     /** Lycanites dungeon theme (aberrant, ashen, demonic, desert, lush, shadow, stream) → slot. */
     public Map<String, String> lycanitesDungeons;
 
-    /** Recurrent Complex structure name rules, checked in order (singleplayer). */
+    /** Recurrent Complex structure name rules, checked in order before the default rules (singleplayer). */
     public List<StructureNames.Rule> structures;
 
     public static final class General {

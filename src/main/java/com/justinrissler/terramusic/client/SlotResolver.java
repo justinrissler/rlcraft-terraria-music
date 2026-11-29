@@ -9,7 +9,10 @@ import com.justinrissler.terramusic.client.structures.StructureNames;
  *
  * <p>Rules, highest priority first:
  * <ol>
+ *   <li>End credits screen: Journey's End</li>
+ *   <li>Just joined: title music for a moment, until the world's age is known</li>
  *   <li>Boss (anywhere, underground too)</li>
+ *   <li>First time in a brand-new world: The Journey Begins, once</li>
  *   <li>Overworld surface only: Lycanites mob event → invasion music; blood moon at night → Eerie.
  *   The blood moon also needs it to be night by the clock, so dawn ends it even if you sleep through.</li>
  *   <li>Structures, special caves and towns (any dimension): Nether City, End MegaCity, Lycanites dungeons,
@@ -53,8 +56,17 @@ public final class SlotResolver {
         if (forced != null) {
             return new Decision(forced, "forced with /terramusic force (\"/terramusic force off\" to stop)");
         }
+        if (c.credits) {
+            return new Decision("credits", "the End credits are rolling");
+        }
+        if (c.joining) {
+            return new Decision("menu", "just joined: title music until the world's age arrives");
+        }
         if (c.bossSlot != null) {
             return new Decision(c.bossSlot, "boss fight: " + c.bossSource);
+        }
+        if (c.intro) {
+            return new Decision("intro", "first time in a brand-new world (plays once)");
         }
         // Events play on the overworld surface, as Terraria's invasions and blood moon do
         if (c.dimension == OVERWORLD && !c.underground) {
@@ -96,6 +108,8 @@ public final class SlotResolver {
                     return new Decision("jungle_ug", ug + " in jungle biome " + c.biomeId + why);
                 case MUSHROOM:
                     return new Decision("mushroom", ug + " in mushroom biome " + c.biomeId + why);
+                case HALLOW:
+                    return new Decision("hallow_ug", ug + " in hallow biome " + c.biomeId + why);
                 default:
                     return new Decision("underground", ug + ", biome " + c.biomeId + " has no underground music" + why);
             }
@@ -131,6 +145,8 @@ public final class SlotResolver {
                 return new Decision(c.day ? "jungle" : "jungle_night", "jungle" + biome + ", " + (c.day ? "day" : "night") + why);
             case MUSHROOM:
                 return new Decision("mushroom", "mushroom" + biome + why);
+            case HALLOW:
+                return new Decision("hallow", "hallow" + biome + why);
             case OCEAN:
                 return new Decision(c.day ? "ocean" : "ocean_night", "ocean/beach" + biome + ", " + (c.day ? "day" : "night") + why);
             default:
