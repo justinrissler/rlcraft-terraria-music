@@ -32,8 +32,11 @@ public final class StructureScanner {
     static final int STEP = 2;
     static final int VILLAGER_RADIUS = 32;
 
+    /** {@code quark:biome_cobblestone} variants: 0 brimstone, 1 permafrost, 2 cobbedstone. */
+    static final int COBBEDSTONE_META = 2;
+
     private enum Kind {
-        NONE, CRYSTAL, WEB, NETHER_GROUND, NETHER_BRICK, END_CITY, DUNGEON, MINESHAFT, THEME
+        NONE, CRYSTAL, BIOME_COBBLESTONE, NETHER_GROUND, NETHER_BRICK, END_CITY, DUNGEON, THEME
     }
 
     private final Map<Block, Kind> kinds = new IdentityHashMap<>();
@@ -130,13 +133,17 @@ public final class StructureScanner {
                         continue;
                     }
                     pos.setY(y);
-                    Block block = world.getBlockState(pos).getBlock();
+                    net.minecraft.block.state.IBlockState state = world.getBlockState(pos);
+                    Block block = state.getBlock();
                     switch (kindOf(block)) {
                         case CRYSTAL:
                             r.crystals++;
                             break;
-                        case WEB:
-                            r.webs++;
+                        case BIOME_COBBLESTONE:
+                            // one block for brimstone, permafrost and cobbedstone; only cobbedstone counts
+                            if (block.getMetaFromState(state) == COBBEDSTONE_META) {
+                                r.cobbedstone++;
+                            }
                             break;
                         case NETHER_GROUND:
                             r.netherGround++;
@@ -149,9 +156,6 @@ public final class StructureScanner {
                             break;
                         case DUNGEON:
                             r.dungeonBlocks++;
-                            break;
-                        case MINESHAFT:
-                            r.mineshaftBlocks++;
                             break;
                         case THEME:
                             r.themes.merge(themeOf.get(block), 1, Integer::sum);
@@ -193,6 +197,9 @@ public final class StructureScanner {
         if ("quark".equals(ns) && "crystal".equals(path)) {
             return Kind.CRYSTAL;
         }
+        if ("quark".equals(ns) && "biome_cobblestone".equals(path)) {
+            return Kind.BIOME_COBBLESTONE;
+        }
         if ("betternether".equals(ns) && "nether_grass".equals(path)) {
             return Kind.NETHER_GROUND;
         }
@@ -208,8 +215,6 @@ public final class StructureScanner {
             return Kind.NONE;
         }
         switch (path) {
-            case "web":
-                return Kind.WEB;
             case "netherrack":
             case "magma":
                 return Kind.NETHER_GROUND;
@@ -228,15 +233,6 @@ public final class StructureScanner {
             case "stonebrick":
             case "stone_brick_stairs":
                 return Kind.DUNGEON;
-            case "rail":
-            case "fence":
-            case "spruce_fence":
-            case "birch_fence":
-            case "jungle_fence":
-            case "dark_oak_fence":
-            case "acacia_fence":
-            case "planks":
-                return Kind.MINESHAFT;
             default:
                 return Kind.NONE;
         }

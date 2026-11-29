@@ -23,12 +23,11 @@ public final class StructureClassifier {
     static final int NETHER_GROUND_MIN = 16;
     static final int NETHER_BRICK_MIN = 16;
     static final int CRYSTAL_MIN = 4;
-    /** Webs alone (no spider spawner): has to be a real nest, ~200 cobwebs nearby. */
-    static final int WEB_MIN = 24;
-    /** Webs with a spider spawner nearby. */
-    static final int WEB_WITH_SPIDER_SPAWNER_MIN = 12;
-    /** Rails / fences / planks: at or above this, it's a mineshaft, not a spider cave. */
-    static final int MINESHAFT_BLOCKS_MAX = 6;
+    /**
+     * Cobbedstone for a spider cave, ~60 blocks. Quark's nests here are at least 20x24x20 rooms with 30% of
+     * the floor and walls cobbedstone, so even a small one gives a few dozen samples.
+     */
+    static final int COBBEDSTONE_MIN = 8;
     static final int DUNGEON_SPAWNERS_MIN = 3;
     static final int DUNGEON_BLOCKS_MIN = 16;
     static final int VILLAGERS_MIN = 2;
@@ -118,11 +117,10 @@ public final class StructureClassifier {
         if (r.crystals >= CRYSTAL_MIN) {
             return new Match("gem_cave", r.crystals + " Quark crystal samples", false);
         }
-        // Spider caves: dense webs plus a spider spawner (or very dense webs), and not a mineshaft,
-        // whose webs and cave spider spawners look much the same
-        if (underground && r.mineshaftBlocks < MINESHAFT_BLOCKS_MAX
-                && ((r.spiderSpawners > 0 && r.webs >= WEB_WITH_SPIDER_SPAWNER_MIN) || r.webs >= WEB_MIN)) {
-            return new Match("spider_cave", r.webs + " cobwebs" + (r.spiderSpawners > 0 ? " + spider spawner" : ""), false);
+        // Spider caves: Quark spider nests, by their cobbedstone floor and walls. Unlike cobwebs, it's still
+        // there after the player clears the webs, and nothing else generates it (mineshafts don't count).
+        if (underground && r.cobbedstone >= COBBEDSTONE_MIN) {
+            return new Match("spider_cave", r.cobbedstone + " cobbedstone samples (Quark spider nest)", false);
         }
         if (r.villagers >= VILLAGERS_MIN) {
             return new Match(StructureNames.TOWN, r.villagers + " villagers within " + StructureScanner.VILLAGER_RADIUS + " blocks", false);

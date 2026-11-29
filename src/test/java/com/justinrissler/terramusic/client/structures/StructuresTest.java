@@ -129,14 +129,14 @@ class StructuresTest {
         crystals.crystals = 10;
         assertEquals("gem_cave", StructureClassifier.classify(crystals, 0, true).slot);
 
-        ScanResult webs = new ScanResult();
-        webs.webs = 30;
-        assertEquals("spider_cave", StructureClassifier.classify(webs, 0, true).slot);
-        assertNull(StructureClassifier.classify(webs, 0, false), "webs on the surface aren't a spider cave");
+        ScanResult nest = new ScanResult();
+        nest.cobbedstone = 30;
+        assertEquals("spider_cave", StructureClassifier.classify(nest, 0, true).slot);
+        assertNull(StructureClassifier.classify(nest, 0, false), "cobbedstone on the surface isn't a spider cave");
 
-        ScanResult fewWebs = new ScanResult();
-        fewWebs.webs = 15;
-        assertNull(StructureClassifier.classify(fewWebs, 0, true), "a few scattered webs aren't a nest");
+        ScanResult aFew = new ScanResult();
+        aFew.cobbedstone = 3;
+        assertNull(StructureClassifier.classify(aFew, 0, true), "a few blocks (a player's build) aren't a nest");
 
         ScanResult nether = new ScanResult();
         nether.netherBricks = 40;
@@ -149,32 +149,31 @@ class StructuresTest {
     }
 
     @Test
-    void spiderNestWithSpawners() {
+    void spiderNestWithSpawnersButNoWebs() {
+        // the player has cleared the webs; the cobbedstone is still there
         ScanResult r = new ScanResult();
         r.spawners = 2;
         r.spiderSpawners = 2;
-        r.webs = 14;
+        r.cobbedstone = 12;
         assertEquals("spider_cave", StructureClassifier.classify(r, 0, true).slot);
     }
 
     @Test
-    void mineshaftIsNotSpiderCave() {
-        // cave spider spawner wrapped in webs, but with rails and wooden supports around
+    void spiderSpawnersAloneAreNotASpiderCave() {
+        // a mineshaft's cave spider spawner, with no nest around it
         ScanResult r = new ScanResult();
         r.spawners = 1;
         r.spiderSpawners = 1;
-        r.webs = 30;
-        r.mineshaftBlocks = 20;
         assertNull(StructureClassifier.classify(r, 0, true));
     }
 
     @Test
     void dungeonBeatsSpiderCave() {
-        // a dungeon with webs in it
+        // a spawner dungeon inside a spider nest
         ScanResult r = new ScanResult();
         r.spawners = 4;
         r.spiderSpawners = 1;
-        r.webs = 30;
+        r.cobbedstone = 30;
         assertEquals("dungeon", StructureClassifier.classify(r, 0, true).slot);
     }
 

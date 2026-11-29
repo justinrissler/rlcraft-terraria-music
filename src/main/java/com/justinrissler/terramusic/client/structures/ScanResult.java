@@ -27,8 +27,8 @@ public final class ScanResult {
     public final Map<Theme, Integer> enclosing = new EnumMap<>(Theme.class);
     /** Quark crystal cave crystals. */
     public int crystals;
-    /** Cobwebs. */
-    public int webs;
+    /** Quark cobbedstone, which only generates in Quark's spider nests (30% of their floor and walls). */
+    public int cobbedstone;
     /** Netherrack, magma and Better Nether's nether grass (out of place on the overworld surface). */
     public int netherGround;
     /** Nether bricks (blocks, stairs, fences). */
@@ -37,8 +37,6 @@ public final class ScanResult {
     public int endCityBlocks;
     /** Built dungeon blocks: mossy cobblestone, stone bricks. */
     public int dungeonBlocks;
-    /** Mineshaft supports and tracks: rails, oak fences, planks. */
-    public int mineshaftBlocks;
     /** Villagers nearby (including mod villagers that extend vanilla's). */
     public int villagers;
 

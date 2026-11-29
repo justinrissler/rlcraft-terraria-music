@@ -107,7 +107,7 @@ Built in 0.5.0. A scan runs about once a second:
 - **Block sample:** every other block on each axis in a box 16 out and 10 up/down (about 3,000 checks). Counts:
   - Lycanites dungeon blocks by theme (`<theme>stone*`, `<theme>crystal`)
   - `quark:crystal`
-  - cobwebs
+  - Quark cobbedstone (`quark:biome_cobblestone` variant 2)
   - Nether bricks
   - purpur / end stone bricks
   - mossy cobblestone / stone bricks
@@ -118,7 +118,7 @@ Built in 0.5.0. A scan runs about once a second:
   3. Nether bricks ≥ 16 in the Nether → Nether City (Lihzahrd)
   4. 3+ non-spider spawners, or 2+ with lots of dungeon blocks (or 3+ of any kind with lots of dungeon blocks) → Dungeon. The little one-spawner cobblestone rooms don't count.
   5. Quark crystals ≥ 4 → gem cave (Underground Hallow)
-  6. Underground, not a mineshaft (< 6 rails/fences/planks), and cobwebs ≥ 12 with a spider spawner, or ≥ 24 without one (~200 webs) → spider cave (Underground Jungle)
+  6. Underground with cobbedstone ≥ 8 (~60 blocks) → spider cave (Underground Jungle). Only Quark's spider nests generate cobbedstone (30% of their floor and walls), and unlike cobwebs it stays when the player clears a path.
   7. 2+ villagers → Town Day / Town Night
 - **Singleplayer extra:** Recurrent Complex's own record of generated structures (name and bounding box) is read on the built-in server's thread. Names map by pattern (`StructureNames`): towns, Nether City, End MegaCity, Mayan temples → Lihzahrd, dungeons, towers, temples, cathedrals and spawner rooms. Loot rooms, decorations and trees are ignored. It works on existing worlds, and switches itself off on multiplayer servers.
 - **No flicker:** a new structure has to be seen 2 scans in a row, and the current one is kept until it's been missing for 3 scans.
@@ -162,7 +162,7 @@ Menu: Title Screen / Alternate Title.
 | end | The End (default) | Graveyard |
 | end_megacity | RLCraft End MegaCity structures | Empress of Light |
 | gem_cave | Quark crystal caves | Underground Hallow |
-| spider_cave | cobwebs + spider spawners underground | Underground Jungle |
+| spider_cave | Quark spider nest (cobbedstone) underground | Underground Jungle |
 | swamp & other unmatched biomes | — | normal day / night |
 | dungeon | generic dungeon | Dungeon |
 | aberrant | Lycanites Aberrant Station | Martian Madness |
@@ -290,6 +290,7 @@ Built in 0.6.0. See the README's Configuring section for the full layout.
 ## Decision log
 
 - 2026-11-15: Write a new mod instead of forking Musify or MusicEvents (see Background research).
+- 2026-11-29: 0.6.4: spider caves are detected by Quark cobbedstone instead of cobwebs (user's idea), so the music keeps playing after the webs are cleared. The mineshaft exclusion is gone, since mineshafts have no cobbedstone. Web-filled caves that aren't Quark nests no longer count.
 - 2026-11-28: 0.6.3: a new `terramusic.json` holds only the user's changes, and old full-copy files are slimmed once (backup kept). The full copy had pinned the 0.6.0 `structures` list, hiding the 0.6.2 Nether-portal and crater rules.
 - 2026-11-16: 0.6.2:
   - Dark Forest no longer plays Eerie (user: Eerie is for weird, dangerous places, not biomes). No biome is Eerie by default; the group stays available for `biomeGroups` overrides.
