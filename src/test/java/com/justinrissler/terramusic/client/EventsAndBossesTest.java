@@ -3,6 +3,9 @@ package com.justinrissler.terramusic.client;
 import com.justinrissler.terramusic.tracks.DefaultSlots;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -86,5 +89,18 @@ class EventsAndBossesTest {
         assertEquals("boss_destroyer", SlotResolver.resolve(c));
         c.dimension = SlotResolver.NETHER;
         assertEquals("boss_destroyer", SlotResolver.resolve(c));
+    }
+
+    @Test
+    void onlyBossLikeMobsBorrowABar() {
+        List<String> bars = Arrays.asList("phosphorescent chupacabra");
+        assertNull(BossDetector.matchBar("chupacabra", false, bars),
+                "an ordinary chupacabra doesn't own the altar chupacabra's bar");
+        assertEquals("phosphorescent chupacabra", BossDetector.matchBar("phosphorescent chupacabra", true, bars));
+        assertEquals("rahovart (phase 2)", BossDetector.matchBar("rahovart", true, Arrays.asList("rahovart (phase 2)")),
+                "a boss's bar can carry extra text");
+        assertEquals("some boss", BossDetector.matchBar("some boss", false, Arrays.asList("some boss")),
+                "an exact name always matches");
+        assertNull(BossDetector.matchBar("", true, bars));
     }
 }

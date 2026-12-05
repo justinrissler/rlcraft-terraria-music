@@ -40,7 +40,9 @@ import java.util.Map;
  *
  * <p>Mobs that aren't in the table but have a vanilla-style boss bar (Lycanites rares, other mods'
  * bosses) play the Boss 1 fallback under the same fight rules. The mob is matched to its bar by name, so a
- * bar alone, with the mob far away or not fighting you, doesn't trigger anything.
+ * bar alone, with the mob far away or not fighting you, doesn't trigger anything. Only a mob that could
+ * own a bar is matched (see {@link #matchBar}): an ordinary Chupacabra never borrows the bar of a
+ * Phosphorescent (altar or rare) Chupacabra nearby.
  */
 public final class BossDetector {
 
@@ -100,7 +102,7 @@ public final class BossDetector {
             String source = key + "";
             if (slot == null) {
                 // Not in the table: counts as Boss 1 only if it's the mob a boss bar is showing
-                String bar = barFor(e, barNames);
+                String bar = barNames.isEmpty() ? null : barFor(e, barNames);
                 if (bar == null) {
                     continue;
                 }
@@ -126,17 +128,35 @@ public final class BossDetector {
         return null;
     }
 
-    /** The boss bar name matching this mob's name, or null. */
-    private static String barFor(Entity e, List<String> barNames) {
-        if (barNames.isEmpty()) {
-            return null;
-        }
+    /** The boss bar this mob owns, or null. */
+    private String barFor(Entity e, List<String> barNames) {
         String name = e.getDisplayName().getUnformattedText().toLowerCase(Locale.ROOT).trim();
+        Method[] m = methods(e.getClass());
+        boolean bossLike;
+        if (m[3] != null && m[4] != null) {
+            // Lycanites tells the client whether a creature is a boss (spawned as one, or always) or a
+            // rare variant (altar summons and wild rares); only those get bars
+            bossLike = call(m[3], e) || call(m[4], e);
+            if (!bossLike) {
+                return null; // even if its name is the same as a boss's ("Chupacabra" spawned as a boss)
+            }
+        } else {
+            bossLike = !e.isNonBoss(); // vanilla's flag, which mod bosses often set
+        }
+        return matchBar(name, bossLike, barNames);
+    }
+
+    /**
+     * The bar for a mob called {@code name}. A bar with exactly its name always matches; a bar that only
+     * contains its name ("phosphorescent chupacabra" for "chupacabra", or a " (Phase 2)" suffix) matches
+     * only if the mob is boss-like. A Lycanites creature that's neither a boss nor a rare never matches.
+     */
+    static String matchBar(String name, boolean bossLike, List<String> barNames) {
         if (name.isEmpty()) {
             return null;
         }
         for (String bar : barNames) {
-            if (bar.equals(name) || bar.contains(name)) {
+            if (bar.equals(name) || (bossLike && bar.contains(name))) {
                 return bar;
             }
         }
@@ -181,10 +201,15 @@ public final class BossDetector {
         return call(methods(e.getClass())[2], e);
     }
 
-    /** {isSleeping, isBreathingFire, isModelDead}, each null if the class doesn't have it. */
+    /**
+     * {isSleeping, isBreathingFire, isModelDead, isBoss, isRareVariant}, each null if the class doesn't
+     * have it. The last two are Lycanites', and both work on the client (the variant and the "spawned as a
+     * boss" bit are synced).
+     */
     private Method[] methods(Class<?> cls) {
         return methods.computeIfAbsent(cls, c -> new Method[]{
-                find(c, "isSleeping"), find(c, "isBreathingFire"), find(c, "isModelDead")});
+                find(c, "isSleeping"), find(c, "isBreathingFire"), find(c, "isModelDead"),
+                find(c, "isBoss"), find(c, "isRareVariant")});
     }
 
     private static Method find(Class<?> c, String name) {

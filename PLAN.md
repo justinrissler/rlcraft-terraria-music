@@ -180,7 +180,7 @@ Menu: Title Screen / Alternate Title.
 
 ### Boss mapping
 
-**Every boss only counts while you're fighting it or about to** (0.4.2): you swung at it in the last 30 s (Forge's client-side attack event), it's taking damage within 32 blocks, you've reached it (within 20 blocks across and 8 up/down, with line of sight, so a golem several floors up doesn't count), or (dragons) it's breathing fire within 64 blocks while it can see you. The fight then continues while the boss can still see you within 96 blocks, which covers ranged fights and backing off to heal. It ends 30 s after the boss loses sight of you, or past 128 blocks. Sleeping dragons never count. Boss bars of mapped bosses you aren't fighting are ignored by the fallback. Tamed mobs and Ice and Fire's dead dragon bodies never count. Blights, Champions and Infernal Mobs never count, since they don't use vanilla boss bars. Lycanites rare variants (e.g. Lunar Grue) do show boss bars, so they get the Boss 1 fallback (`Settings.bossBarFallback`, with a name-exclude list). Boss music plays anywhere, underground included. `/terramusic nearby` lists mob IDs within 48 blocks for adding more bosses.
+**Every boss only counts while you're fighting it or about to** (0.4.2): you swung at it in the last 30 s (Forge's client-side attack event), it's taking damage within 32 blocks, you've reached it (within 20 blocks across and 8 up/down, with line of sight, so a golem several floors up doesn't count), or (dragons) it's breathing fire within 64 blocks while it can see you. The fight then continues while the boss can still see you within 96 blocks, which covers ranged fights and backing off to heal. It ends 30 s after the boss loses sight of you, or past 128 blocks. Sleeping dragons never count. Boss bars of mapped bosses you aren't fighting are ignored by the fallback. Tamed mobs and Ice and Fire's dead dragon bodies never count. Blights, Champions and Infernal Mobs never count, since they don't use vanilla boss bars. Lycanites rare variants (e.g. Lunar Grue) and altar summons (e.g. Phosphorescent Chupacabra) do show boss bars, so they get the Boss 1 fallback (`Settings.bossBarFallback`, with a name-exclude list). A mob is matched to a bar by name, and only if it could own one (0.6.6): a Lycanites creature must be a boss or a rare variant (both synced to the client), and other mobs need the exact bar name unless they report themselves as bosses (`isNonBoss()` false). Boss music plays anywhere, underground included. `/terramusic nearby` lists mob IDs within 48 blocks for adding more bosses.
 
 | Entity | Track |
 |---|---|
@@ -267,6 +267,7 @@ Recent changes (2026-11-29):
 - [ ] Flower Forest plays The Hallow (0.6.5)
 - [ ] A brand-new world plays The Journey Begins once, then normal music; rejoining doesn't replay it (0.6.5)
 - [ ] The End credits play Journey's End (0.6.5)
+- [ ] Ordinary Chupacabras don't play boss music while a Phosphorescent (altar) Chupacabra's bar is up (0.6.6)
 - [ ] Remembered dungeons still play after leaving and rejoining the world (0.6.5)
 
 Original checklist:
@@ -311,6 +312,7 @@ Original checklist:
 ## Decision log
 
 - 2026-11-15: Write a new mod instead of forking Musify or MusicEvents (see Background research).
+- 2026-12-05: 0.6.6: an ordinary Chupacabra played Boss 1 whenever an altar-summoned Phosphorescent Chupacabra's bar was showing, because a mob matched any bar that contained its name. Lycanites syncs the variant and the "spawned as boss" bit to the client, so now a Lycanites mob only matches a bar if `isBoss()` or `isRareVariant()`; other mobs need the exact name unless `isNonBoss()` is false. (Altars set `forceBossHealthBar`, which isn't synced, but they also apply the rare variant, which is.)
 - 2026-11-29: 0.6.5, from the unused-tracks and enhancement list:
   - The Hallow: a `hallow` biome group, defaulting to Flower Forest (the pack's rarest, most colourful biome; Traverse's meadow and lush hills are left as config options). Underground there plays Underground Hallow.
   - The Journey Begins plays once when you first join a world under 2 minutes old. The client world's age reads 0 until the server's first time update, so the title music holds for ~2 s after joining (up to 10 s; no intro if the age never arrives). It ends a crossfade before the track does, or when a boss takes over.
