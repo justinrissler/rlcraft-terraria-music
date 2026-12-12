@@ -19,7 +19,7 @@ import com.justinrissler.terramusic.client.structures.StructureNames;
  *   dungeons, crystal and spider caves, Town Day / Town Night</li>
  *   <li>Nether → underworld; End → end</li>
  *   <li>Underground → the biome's underground version, else plain underground</li>
- *   <li>Surface: floating island → Aether; space height → Space Day / Space; then biome music (evil, snow/snowing, desert/sandstorm, jungle, mushroom, ocean)
+ *   <li>Surface: space height → Space Day / Space; then biome music (evil, snow/snowing, desert/sandstorm, jungle, mushroom, ocean)
  *   → weather (storm, rain / morning rain) → high wind → day / night</li>
  * </ol>
  * As in Terraria, weather only replaces the plain day/night music; biomes with their own music keep it.
@@ -113,10 +113,6 @@ public final class SlotResolver {
                 default:
                     return new Decision("underground", ug + ", biome " + c.biomeId + " has no underground music" + why);
             }
-        }
-        if (c.floating) {
-            return new Decision("aether", String.format("floating island: big air gap under you, ground %d+ blocks"
-                    + " below, Y %d >= %d", Settings.floatingMinHeight, (int) c.y, Settings.floatingMinY) + why);
         }
         if (c.y >= Settings.spaceY) {
             return new Decision(c.day ? "space_day" : "space",

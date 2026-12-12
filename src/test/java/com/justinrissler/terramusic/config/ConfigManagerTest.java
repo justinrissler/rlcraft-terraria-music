@@ -53,7 +53,7 @@ class ConfigManagerTest {
                 + " \"slots\": { \"day\": [\"overworld_day\"], \"rain\": [] },"
                 + " \"bosses\": { \"iceandfire:firedragon\": \"boss_twins\", \"minecraft:wither\": \"\" } }");
         assertEquals(9f, c.general.fadeSeconds);
-        assertEquals(124, c.general.highWindY, "fields not in the file keep their defaults");
+        assertEquals(112, c.general.highWindY, "fields not in the file keep their defaults");
         assertEquals(1, c.slots.get("day").size());
         assertTrue(c.slots.containsKey("night"), "other slots still come from the defaults");
         assertFalse(ConfigManager.playableSlots(c).containsKey("rain"), "[] turns a slot off");

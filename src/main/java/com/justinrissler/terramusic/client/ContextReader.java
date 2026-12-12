@@ -116,7 +116,6 @@ public final class ContextReader {
         c.skyLight = underground.lastSkyLight;
         c.cover = underground.lastCover;
         c.groundDepth = underground.lastDepth;
-        c.floating = underground.lastFloating;
 
         c.timeOfDay = Math.floorMod(world.getWorldTime(), 24000L);
         c.day = SlotResolver.isDay(c.timeOfDay);

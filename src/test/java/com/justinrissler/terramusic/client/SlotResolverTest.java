@@ -144,9 +144,9 @@ class SlotResolverTest {
     @Test
     void altitude() {
         GameContext c = surface(BiomeGroup.DEFAULT, true);
-        c.y = 120;
+        c.y = 105;
         assertEquals("day", SlotResolver.resolve(c));
-        c.y = 126; // just under the clouds
+        c.y = 114; // high hills and peaks
         assertEquals("high_wind", SlotResolver.resolve(c));
         c.y = 200;
         assertEquals("space_day", SlotResolver.resolve(c));
@@ -157,16 +157,6 @@ class SlotResolverTest {
         c.y = 130;
         c.worldRaining = c.rainingHere = true;
         assertEquals("rain", SlotResolver.resolve(c));
-    }
-
-    @Test
-    void floatingIslandPlaysAetherAtAnyHeight() {
-        GameContext c = surface(BiomeGroup.DEFAULT, true);
-        c.floating = true;
-        c.y = 140;
-        assertEquals("aether", SlotResolver.resolve(c));
-        c.y = 220;
-        assertEquals("aether", SlotResolver.resolve(c), "an island in space is still an island");
     }
 
     @Test

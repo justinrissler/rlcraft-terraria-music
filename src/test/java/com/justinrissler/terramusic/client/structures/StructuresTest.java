@@ -286,7 +286,7 @@ class StructuresTest {
     void structureBeatsBiomeAndAltitude() {
         GameContext c = surface();
         c.group = BiomeGroup.SNOW;
-        c.floating = true; // e.g. a floating dungeon tower
+        c.y = 140; // e.g. a floating dungeon tower, high enough for High Wind
         c.structureSlot = "dungeon";
         assertEquals("dungeon", SlotResolver.resolve(c));
         c.underground = true;

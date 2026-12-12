@@ -289,8 +289,6 @@ public final class ConfigManager {
         Settings.jukeboxRange = g.jukeboxRange;
         Settings.highWindY = g.highWindY;
         Settings.spaceY = g.spaceY;
-        Settings.floatingMinHeight = g.floatingMinHeight;
-        Settings.floatingMinY = g.floatingMinY;
         Settings.bossEngageRange = g.bossEngageRange;
         Settings.bossEngageHeight = g.bossEngageHeight;
         Settings.bossFightRange = g.bossFightRange;

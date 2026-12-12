@@ -87,7 +87,7 @@ Builds an immutable `Context`:
 |---|---|
 | dimension, biome, biome tags | client world, Forge `BiomeDictionary` |
 | underground | sunlight + overhead cover + depth below the surrounding ground, never elevation alone. Underground = sky light ≤ 4 **and** ≥ 4 opaque solid blocks overhead (leaves, glass and water don't count) **and** ≥ 2 blocks below the median natural ground level 20 blocks out in 8 directions (trunks, leaves and plants skipped). Leaves when sky light ≥ 8, cover ≤ 2, or 2+ blocks above that ground, and a change has to hold ~1 s. So a moated village below sea level (open sky), the ocean floor (water isn't cover), houses (thin roof), treehouses and floating towers (above the ground around them) stay on surface music. Caves inside mountains still count. Cave mouths on slopes may switch a little later. |
-| altitude band | surface Y ≥ 124 (just under the clouds) → High Wind; Y ≥ 192 → Space Day / Space; standing on a floating island (solid non-wood block, 12+ blocks of air under it, ground 30+ blocks below, Y ≥ 100) → Aether at any height |
+| altitude band | surface Y ≥ 112 (high hills and peaks; 124 before 0.6.7) → High Wind; Y ≥ 192 → Space Day / Space. (Floating-island detection for Aether was removed in 0.6.7.) |
 | time of day | `worldTime % 24000`, recalculated every time, so sleeping or skipping time works automatically |
 | rain / thunder / snowing | rain/thunder strength, plus whether precipitation falls in this biome and the temperature at the player (both through Serene Seasons' own helpers when it's installed, so winter snow matches what's on screen). Below 0.15 = snow. |
 | season | Serene Seasons API, if it's loaded |
@@ -133,7 +133,7 @@ Built in 0.5.0. A scan runs about once a second:
 3. **Structure** (any dimension): Nether City / End MegaCity / Lycanites theme, then Dungeon, then gem cave / spider cave
 4. **Town**: Town Day / Town Night
 5. **Dimension defaults**: Nether → Underworld, End → Graveyard
-6. **Biome**: surface or underground variant, plus snow overrides, floating island → Aether, space height → Space
+6. **Biome**: surface or underground variant, plus snow overrides, space height → Space
 7. **Surface weather**: rain, storm, sandstorm, then high wind
 8. **Default**: Day pool / Night / Underground pool
 
@@ -149,7 +149,6 @@ Menu: Title Screen / Alternate Title.
 | rain | surface rain (not snowy/desert) | Rain; Morning Rain early in the day |
 | storm | thunderstorm on surface | Storm |
 | high_wind | very high altitude / mountain peaks | High Wind |
-| aether | floating islands / floating structures | Aether |
 | space_day / space | Y ≥ 192 (day / night) | Space Day / Space |
 | ice / ice_ug | snowy biome or snowing / underground | Ice / Underground Ice |
 | desert / desert_ug | desert & mesa / underground | Desert / Underground Desert |
@@ -267,6 +266,7 @@ Recent changes (2026-11-29):
 - [ ] Flower Forest plays The Hallow (0.6.5)
 - [ ] A brand-new world plays The Journey Begins once, then normal music; rejoining doesn't replay it (0.6.5)
 - [ ] The End credits play Journey's End (0.6.5)
+- [ ] No more Aether on ledges and towers; High Wind from Y 112 (0.6.7)
 - [ ] Ordinary Chupacabras don't play boss music while a Phosphorescent (altar) Chupacabra's bar is up (0.6.6)
 - [ ] Remembered dungeons still play after leaving and rejoining the world (0.6.5)
 
@@ -283,7 +283,7 @@ Original checklist:
 - [ ] Gem cave → Underground Hallow
 - [ ] Boss fight → mapped track; blights/champions don't trigger it
 - [ ] Town → Town Day/Night
-- [ ] Spider cave → Underground Jungle; End → Graveyard; End MegaCity → Empress of Light; Nether City → Torch God; sky islands → Aether
+- [ ] Spider cave → Underground Jungle; End → Graveyard; End MegaCity → Empress of Light; Nether City → Lihzahrd
 - [ ] Music keeps playing in the inventory and Esc menu; pauses when the window is minimized or unfocused
 - [ ] Sleeping dragon doesn't trigger boss music; an awake dragon fighting you does
 - [ ] Music volume slider changes take effect immediately
@@ -312,6 +312,7 @@ Original checklist:
 ## Decision log
 
 - 2026-11-15: Write a new mod instead of forking Musify or MusicEvents (see Background research).
+- 2026-12-12: 0.6.7: floating-island detection (Aether) removed at the user's request: too many edge cases that weren't floating islands (ledges, towers, overhangs). The Aether track is now unused. High Wind lowered from Y 124 to 112, as the user asked for slightly lower.
 - 2026-12-05: 0.6.6: an ordinary Chupacabra played Boss 1 whenever an altar-summoned Phosphorescent Chupacabra's bar was showing, because a mob matched any bar that contained its name. Lycanites syncs the variant and the "spawned as boss" bit to the client, so now a Lycanites mob only matches a bar if `isBoss()` or `isRareVariant()`; other mobs need the exact name unless `isNonBoss()` is false. (Altars set `forceBossHealthBar`, which isn't synced, but they also apply the rare variant, which is.)
 - 2026-11-29: 0.6.5, from the unused-tracks and enhancement list:
   - The Hallow: a `hallow` biome group, defaulting to Flower Forest (the pack's rarest, most colourful biome; Traverse's meadow and lush hills are left as config options). Underground there plays Underground Hallow.

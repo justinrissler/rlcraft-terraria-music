@@ -1,6 +1,5 @@
 package com.justinrissler.terramusic.client;
 
-import com.justinrissler.terramusic.Settings;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.math.BlockPos;
@@ -10,8 +9,7 @@ import net.minecraft.world.World;
 import java.util.Arrays;
 
 /**
- * Decides whether the player is "underground" (and whether they're on a floating island) from the world
- * around them, never from elevation alone.
+ * Decides whether the player is "underground" from the world around them, never from elevation alone.
  *
  * <ul>
  *   <li><b>Sky light</b>: Minecraft's per-block daylight level (independent of time of day): 15 under open
@@ -46,8 +44,6 @@ public final class UndergroundDetector {
     private static final int MAX_SCAN = 96;
     private static final int[][] SAMPLES = {
             {20, 0}, {-20, 0}, {0, 20}, {0, -20}, {14, 14}, {14, -14}, {-14, 14}, {-14, -14}};
-    /** Air gap under the island needed to call it floating. */
-    private static final int MIN_FLOATING_GAP = 12;
 
     private boolean underground;
     private int pending;
@@ -55,7 +51,6 @@ public final class UndergroundDetector {
     public int lastSkyLight = 15;
     public int lastCover;
     public int lastDepth = NO_DEPTH;
-    public boolean lastFloating;
 
     /** Measures at the player's position and returns the (debounced) underground state. */
     public boolean update(World world, BlockPos feet) {
@@ -72,8 +67,6 @@ public final class UndergroundDetector {
         lastSkyLight = sky;
         lastCover = cover;
         lastDepth = depth;
-        lastFloating = depth != NO_DEPTH && -depth >= Settings.floatingMinHeight
-                && feet.getY() >= Settings.floatingMinY && isOnFloatingIsland(world, feet);
         return decide(sky, cover, depth);
     }
 
@@ -159,53 +152,5 @@ public final class UndergroundDetector {
         return m == Material.GROUND || m == Material.GRASS || m == Material.ROCK || m == Material.SAND
                 || m == Material.CLAY || m == Material.CRAFTED_SNOW || m == Material.ICE
                 || m == Material.PACKED_ICE || m == Material.WATER || m == Material.LAVA;
-    }
-
-    /**
-     * Standing on something solid (not a tree or wooden platform) with a big air gap underneath it:
-     * a sky island or floating structure rather than a mountain top or treehouse.
-     */
-    static boolean isOnFloatingIsland(World world, BlockPos feet) {
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(feet);
-        int y = feet.getY() - 1;
-        int standingOn = -1;
-        for (int i = 0; i < 3 && y - i > 0; i++) {
-            pos.setY(y - i);
-            Material m = world.getBlockState(pos).getMaterial();
-            if (m.blocksMovement()) {
-                if (m == Material.LEAVES || m == Material.WOOD) {
-                    return false;
-                }
-                standingOn = y - i;
-                break;
-            }
-        }
-        if (standingOn < 0) {
-            return false;
-        }
-        int yy = standingOn;
-        int thickness = 0;
-        while (yy > 0 && thickness < 40) {
-            pos.setY(yy);
-            if (!world.getBlockState(pos).getMaterial().blocksMovement()) {
-                break;
-            }
-            yy--;
-            thickness++;
-        }
-        if (thickness >= 40) {
-            return false; // solid all the way down: real ground
-        }
-        int gap = 0;
-        while (yy > 0 && gap < MIN_FLOATING_GAP) {
-            pos.setY(yy);
-            Material m = world.getBlockState(pos).getMaterial();
-            if (m.blocksMovement() || m.isLiquid()) {
-                break;
-            }
-            yy--;
-            gap++;
-        }
-        return gap >= MIN_FLOATING_GAP;
     }
 }

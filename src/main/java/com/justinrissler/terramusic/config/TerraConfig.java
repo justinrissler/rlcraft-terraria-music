@@ -73,13 +73,9 @@ public final class TerraConfig {
         /** Fade out while a jukebox record is playing within this many blocks. */
         public double jukeboxRange = 64;
         /** Surface Y at or above which High Wind plays (clouds are at 128). */
-        public double highWindY = 124;
+        public double highWindY = 112;
         /** Y at or above which Space Day / Space plays. */
         public double spaceY = 192;
-        /** Floating-island Aether: the ground must be at least this far below you... */
-        public int floatingMinHeight = 30;
-        /** ...and you at or above this Y. */
-        public int floatingMinY = 100;
         /** A boss starts counting within this many blocks horizontally (with line of sight)... */
         public double bossEngageRange = 20;
         /** ...and this many blocks up/down. */

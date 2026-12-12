@@ -28,7 +28,6 @@ public final class DefaultSlots {
         put(m, "morning_rain", "morning_rain");
         put(m, "storm", "storm");
         put(m, "high_wind", "high_wind");
-        put(m, "aether", "aether");
         put(m, "space_day", "space_day");
         put(m, "space", "space");
         // Underground default
