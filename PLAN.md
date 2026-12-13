@@ -267,6 +267,7 @@ Recent changes (2026-11-29):
 - [ ] A brand-new world plays The Journey Begins once, then normal music; rejoining doesn't replay it (0.6.5)
 - [ ] The End credits play Journey's End (0.6.5)
 - [ ] No more Aether on ledges and towers; High Wind from Y 112 (0.6.7)
+- [ ] No crash near Lycanites nether demons (Astaroth, Behemoth, ...); Asmodeus still plays boss music (0.6.8)
 - [ ] Ordinary Chupacabras don't play boss music while a Phosphorescent (altar) Chupacabra's bar is up (0.6.6)
 - [ ] Remembered dungeons still play after leaving and rejoining the world (0.6.5)
 
@@ -312,6 +313,7 @@ Original checklist:
 ## Decision log
 
 - 2026-11-15: Write a new mod instead of forking Musify or MusicEvents (see Background research).
+- 2026-12-13: 0.6.8: crash fix. In the nether the game crashed on every join with NoClassDefFoundError elucent/albedo/lighting/Light: Lycanites' demon classes have a method that uses Albedo's Light class (an optional mod RLCraft doesn't ship), so Java can't list their methods, and BossDetector's getMethod only caught NoSuchMethodException. Now that falls back to looking the method up class by class up the hierarchy, skipping unreadable classes (Method.invoke still runs the mob's override). Each mob in boss detection is guarded (a misbehaving mob is skipped and logged once), and the client tick keeps the current music and logs if reading the game throws, so the music mod can't crash the game. The temporary bossBarFallback: false workaround in the user's config was undone.
 - 2026-12-12: 0.6.7: floating-island detection (Aether) removed at the user's request: too many edge cases that weren't floating islands (ledges, towers, overhangs). The Aether track is now unused. High Wind lowered from Y 124 to 112, as the user asked for slightly lower.
 - 2026-12-05: 0.6.6: an ordinary Chupacabra played Boss 1 whenever an altar-summoned Phosphorescent Chupacabra's bar was showing, because a mob matched any bar that contained its name. Lycanites syncs the variant and the "spawned as boss" bit to the client, so now a Lycanites mob only matches a bar if `isBoss()` or `isRareVariant()`; other mobs need the exact name unless `isNonBoss()` is false. (Altars set `forceBossHealthBar`, which isn't synced, but they also apply the rare variant, which is.)
 - 2026-11-29: 0.6.5, from the unused-tracks and enhancement list:

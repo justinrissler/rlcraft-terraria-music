@@ -14,11 +14,14 @@ import net.minecraft.util.ResourceLocation;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Finds the boss that should be playing music, if any. A boss only counts while you're fighting it or
@@ -63,6 +66,8 @@ public final class BossDetector {
 
     private final Map<Integer, Long> fightingUntil = new HashMap<>();
     private final Map<Class<?>, Method[]> methods = new HashMap<>();
+    /** Mob classes that threw during detection (logged once each). */
+    private final Set<Class<?>> brokenClasses = new HashSet<>();
     private int lastAttackedId = -1;
     private long lastAttackTime = Long.MIN_VALUE / 2; // far past, without overflowing "now - lastAttackTime"
     private Field bossInfoMap;
@@ -97,30 +102,37 @@ public final class BossDetector {
             if (!(e instanceof EntityLivingBase) || e == player || !e.isEntityAlive()) {
                 continue;
             }
-            ResourceLocation key = EntityList.getKey(e);
-            String slot = key == null ? null : BossTable.BOSSES.get(key.toString());
-            String source = key + "";
-            if (slot == null) {
-                // Not in the table: counts as Boss 1 only if it's the mob a boss bar is showing
-                String bar = barNames.isEmpty() ? null : barFor(e, barNames);
-                if (bar == null) {
+            try {
+                ResourceLocation key = EntityList.getKey(e);
+                String slot = key == null ? null : BossTable.BOSSES.get(key.toString());
+                String source = key + "";
+                if (slot == null) {
+                    // Not in the table: counts as Boss 1 only if it's the mob a boss bar is showing
+                    String bar = barNames.isEmpty() ? null : barFor(e, barNames);
+                    if (bar == null) {
+                        continue;
+                    }
+                    slot = "boss";
+                    source = "boss bar \"" + bar + "\"";
+                }
+                double d2 = e.getDistanceSq(player);
+                if (d2 > keep2 || d2 >= bestDist
+                        || (e instanceof EntityTameable && ((EntityTameable) e).isTamed()) || isDeadBody(e)) {
                     continue;
                 }
-                slot = "boss";
-                source = "boss bar \"" + bar + "\"";
+                if (!isFighting((EntityLivingBase) e, player, d2, now)) {
+                    continue;
+                }
+                best = e;
+                bestSlot = slot;
+                bestSource = source;
+                bestDist = d2;
+            } catch (RuntimeException | LinkageError ex) {
+                // Some other mod's mob misbehaved: skip it rather than crash the game
+                if (brokenClasses.add(e.getClass())) {
+                    TerraMusic.LOGGER.warn("Skipping {} in boss detection: {}", e.getClass().getName(), ex);
+                }
             }
-            double d2 = e.getDistanceSq(player);
-            if (d2 > keep2 || d2 >= bestDist
-                    || (e instanceof EntityTameable && ((EntityTameable) e).isTamed()) || isDeadBody(e)) {
-                continue;
-            }
-            if (!isFighting((EntityLivingBase) e, player, d2, now)) {
-                continue;
-            }
-            best = e;
-            bestSlot = slot;
-            bestSource = source;
-            bestDist = d2;
         }
         if (best != null) {
             return new Result(bestSlot, bestSource + String.format(" %.0fm", Math.sqrt(bestDist)));
@@ -212,13 +224,35 @@ public final class BossDetector {
                 find(c, "isBoss"), find(c, "isRareVariant")});
     }
 
-    private static Method find(Class<?> c, String name) {
+    /**
+     * The public no-argument boolean method {@code name}, or null. A mob class can mention another mod's
+     * classes that aren't installed (Lycanites' demons have a lighting method for Albedo), and then Java
+     * can't list its methods at all and throws {@link NoClassDefFoundError}. For those, the method is
+     * looked up one class at a time up the hierarchy, skipping the classes that can't be read;
+     * {@link Method#invoke} still runs the mob's own override.
+     */
+    static Method find(Class<?> c, String name) {
         try {
-            Method m = c.getMethod(name);
-            return m.getReturnType() == boolean.class ? m : null;
+            return booleanMethod(c.getMethod(name));
         } catch (NoSuchMethodException e) {
             return null;
+        } catch (LinkageError e) {
+            for (Class<?> k = c; k != null; k = k.getSuperclass()) {
+                try {
+                    Method m = booleanMethod(k.getDeclaredMethod(name));
+                    if (m != null && Modifier.isPublic(m.getModifiers())) {
+                        return m;
+                    }
+                } catch (NoSuchMethodException | LinkageError skip) {
+                    // Not declared here, or this class can't be read either: try its superclass
+                }
+            }
+            return null;
         }
+    }
+
+    private static Method booleanMethod(Method m) {
+        return m.getReturnType() == boolean.class ? m : null;
     }
 
     private static boolean call(Method m, Entity e) {
@@ -227,7 +261,7 @@ public final class BossDetector {
         }
         try {
             return (Boolean) m.invoke(e);
-        } catch (ReflectiveOperationException | RuntimeException ex) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
             return false;
         }
     }

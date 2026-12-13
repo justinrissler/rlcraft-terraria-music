@@ -3,11 +3,17 @@ package com.justinrissler.terramusic.client;
 import com.justinrissler.terramusic.tracks.DefaultSlots;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EventsAndBossesTest {
@@ -102,5 +108,91 @@ class EventsAndBossesTest {
         assertEquals("some boss", BossDetector.matchBar("some boss", false, Arrays.asList("some boss")),
                 "an exact name always matches");
         assertNull(BossDetector.matchBar("", true, bars));
+    }
+
+    /** Stands in for a mod's base mob class (Lycanites' BaseCreatureEntity). */
+    public static class FakeBaseMob {
+        public boolean isBoss() {
+            return true;
+        }
+
+        public boolean isRareVariant() {
+            return false;
+        }
+    }
+
+    /** Stands in for an optional mod that isn't installed (Albedo). */
+    public static class NotInstalled {
+    }
+
+    /** A mob with a method that uses the missing mod's class, like Lycanites' demons and Albedo lights. */
+    public static class FakeDemon extends FakeBaseMob {
+        @Override
+        public boolean isBoss() {
+            return false;
+        }
+
+        public NotInstalled provideLight() {
+            return null;
+        }
+
+        public boolean isSleeping() {
+            return true;
+        }
+    }
+
+    /** Loads {@link FakeDemon} itself and can't find {@link NotInstalled}, as in RLCraft without Albedo. */
+    private static final class MissingModLoader extends ClassLoader {
+        MissingModLoader() {
+            super(EventsAndBossesTest.class.getClassLoader());
+        }
+
+        @Override
+        protected synchronized Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+            if (name.equals(NotInstalled.class.getName())) {
+                throw new ClassNotFoundException(name);
+            }
+            if (!name.equals(FakeDemon.class.getName())) {
+                return super.loadClass(name, resolve);
+            }
+            Class<?> c = findLoadedClass(name);
+            if (c == null) {
+                byte[] bytes = bytesOf(name.replace('.', '/') + ".class");
+                c = defineClass(name, bytes, 0, bytes.length);
+            }
+            return c;
+        }
+
+        private byte[] bytesOf(String path) throws ClassNotFoundException {
+            InputStream in = getParent().getResourceAsStream(path);
+            if (in == null) {
+                throw new ClassNotFoundException(path);
+            }
+            try (InputStream closing = in) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buffer = new byte[4096];
+                for (int n; (n = closing.read(buffer)) > 0; ) {
+                    out.write(buffer, 0, n);
+                }
+                return out.toByteArray();
+            } catch (IOException e) {
+                throw new ClassNotFoundException(path, e);
+            }
+        }
+    }
+
+    @Test
+    void mobsThatUseAMissingModDontCrashBossDetection() throws Exception {
+        Class<?> demon = new MissingModLoader().loadClass(FakeDemon.class.getName());
+        assertThrows(NoClassDefFoundError.class, () -> demon.getMethod("isBoss"),
+                "Java can't list the methods of this class: the crash from 2026-12-13");
+
+        Method isBoss = BossDetector.find(demon, "isBoss");
+        assertNotNull(isBoss, "found on the superclass, which can be read");
+        assertEquals(false, isBoss.invoke(demon.getConstructor().newInstance()), "the mob's own override still runs");
+        assertNotNull(BossDetector.find(demon, "isRareVariant"));
+        assertNull(BossDetector.find(demon, "isSleeping"), "declared only on the class that can't be read");
+        assertNull(BossDetector.find(demon, "isModelDead"), "not there at all");
+        assertNotNull(BossDetector.find(FakeBaseMob.class, "isBoss"), "ordinary classes work as before");
     }
 }

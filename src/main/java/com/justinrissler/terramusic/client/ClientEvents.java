@@ -62,6 +62,9 @@ public final class ClientEvents {
         }
     }
 
+    /** The last error reading the game, so each one is logged once rather than every tick. */
+    private String lastReadProblem;
+
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
@@ -80,8 +83,18 @@ public final class ClientEvents {
             reloadEditedConfig(mc);
         }
         if (ticks++ % Math.max(1, Settings.resolveIntervalTicks) == 0) {
-            context = contextReader.read(mc);
-            decision = SlotResolver.decide(context);
+            try {
+                context = contextReader.read(mc);
+                decision = SlotResolver.decide(context);
+            } catch (RuntimeException | LinkageError ex) {
+                // A music mod must never crash the game: keep the current music, and log each new problem
+                String problem = String.valueOf(ex);
+                if (!problem.equals(lastReadProblem)) {
+                    lastReadProblem = problem;
+                    TerraMusic.LOGGER.error("Couldn't read the game for music; keeping the current track", ex);
+                }
+                return;
+            }
             engine.setActiveSlot(decision.slot);
             followIntro();
         }
