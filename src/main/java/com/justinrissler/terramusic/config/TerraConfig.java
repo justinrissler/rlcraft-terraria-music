@@ -72,7 +72,7 @@ public final class TerraConfig {
         public boolean pauseWhenUnfocused = true;
         /** Fade out while a jukebox record is playing within this many blocks. */
         public double jukeboxRange = 64;
-        /** Surface Y at or above which High Wind plays (clouds are at 128). */
+        /** Surface Y at or above which High Wind plays by day (clouds are at 128). */
         public double highWindY = 112;
         /** Y at or above which Space Day / Space plays. */
         public double spaceY = 192;

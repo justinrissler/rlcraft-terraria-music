@@ -148,6 +148,9 @@ class SlotResolverTest {
         assertEquals("day", SlotResolver.resolve(c));
         c.y = 114; // high hills and peaks
         assertEquals("high_wind", SlotResolver.resolve(c));
+        c.day = false;
+        assertEquals("night", SlotResolver.resolve(c), "High Wind only plays by day");
+        c.day = true;
         c.y = 200;
         assertEquals("space_day", SlotResolver.resolve(c));
         c.day = false;

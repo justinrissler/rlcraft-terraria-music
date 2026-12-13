@@ -87,7 +87,7 @@ Builds an immutable `Context`:
 |---|---|
 | dimension, biome, biome tags | client world, Forge `BiomeDictionary` |
 | underground | sunlight + overhead cover + depth below the surrounding ground, never elevation alone. Underground = sky light ≤ 4 **and** ≥ 4 opaque solid blocks overhead (leaves, glass and water don't count) **and** ≥ 2 blocks below the median natural ground level 20 blocks out in 8 directions (trunks, leaves and plants skipped). Leaves when sky light ≥ 8, cover ≤ 2, or 2+ blocks above that ground, and a change has to hold ~1 s. So a moated village below sea level (open sky), the ocean floor (water isn't cover), houses (thin roof), treehouses and floating towers (above the ground around them) stay on surface music. Caves inside mountains still count. Cave mouths on slopes may switch a little later. |
-| altitude band | surface Y ≥ 112 (high hills and peaks; 124 before 0.6.7) → High Wind; Y ≥ 192 → Space Day / Space. (Floating-island detection for Aether was removed in 0.6.7.) |
+| altitude band | surface Y ≥ 112 (high hills and peaks; 124 before 0.6.7) → High Wind by day (Night at night, from 0.6.9); Y ≥ 192 → Space Day / Space. (Floating-island detection for Aether was removed in 0.6.7.) |
 | time of day | `worldTime % 24000`, recalculated every time, so sleeping or skipping time works automatically |
 | rain / thunder / snowing | rain/thunder strength, plus whether precipitation falls in this biome and the temperature at the player (both through Serene Seasons' own helpers when it's installed, so winter snow matches what's on screen). Below 0.15 = snow. |
 | season | Serene Seasons API, if it's loaded |
@@ -148,7 +148,7 @@ Menu: Title Screen / Alternate Title.
 | underground | underground, no biome match | Underground, Alternate Underground |
 | rain | surface rain (not snowy/desert) | Rain; Morning Rain early in the day |
 | storm | thunderstorm on surface | Storm |
-| high_wind | very high altitude / mountain peaks | High Wind |
+| high_wind | very high altitude / mountain peaks, daytime only | High Wind |
 | space_day / space | Y ≥ 192 (day / night) | Space Day / Space |
 | ice / ice_ug | snowy biome or snowing / underground | Ice / Underground Ice |
 | desert / desert_ug | desert & mesa / underground | Desert / Underground Desert |
@@ -267,7 +267,9 @@ Recent changes (2026-11-29):
 - [ ] A brand-new world plays The Journey Begins once, then normal music; rejoining doesn't replay it (0.6.5)
 - [ ] The End credits play Journey's End (0.6.5)
 - [ ] No more Aether on ledges and towers; High Wind from Y 112 (0.6.7)
-- [ ] No crash near Lycanites nether demons (Astaroth, Behemoth, ...); Asmodeus still plays boss music (0.6.8)
+- [x] No crash near Lycanites nether demons (Astaroth, Behemoth, ...) (0.6.8)
+- [ ] Asmodeus still plays boss music (0.6.8)
+- [ ] High Wind by day only; Night on peaks at night (0.6.9)
 - [ ] Ordinary Chupacabras don't play boss music while a Phosphorescent (altar) Chupacabra's bar is up (0.6.6)
 - [ ] Remembered dungeons still play after leaving and rejoining the world (0.6.5)
 
@@ -313,6 +315,7 @@ Original checklist:
 ## Decision log
 
 - 2026-11-15: Write a new mod instead of forking Musify or MusicEvents (see Background research).
+- 2026-12-13: 0.6.9: High Wind only plays by day, at the user's request; on high ground at night the normal Night music plays (F3 notes that High Wind is day-only). The user confirmed 0.6.8 fixed the crash.
 - 2026-12-13: 0.6.8: crash fix. In the nether the game crashed on every join with NoClassDefFoundError elucent/albedo/lighting/Light: Lycanites' demon classes have a method that uses Albedo's Light class (an optional mod RLCraft doesn't ship), so Java can't list their methods, and BossDetector's getMethod only caught NoSuchMethodException. Now that falls back to looking the method up class by class up the hierarchy, skipping unreadable classes (Method.invoke still runs the mob's override). Each mob in boss detection is guarded (a misbehaving mob is skipped and logged once), and the client tick keeps the current music and logs if reading the game throws, so the music mod can't crash the game. The temporary bossBarFallback: false workaround in the user's config was undone.
 - 2026-12-12: 0.6.7: floating-island detection (Aether) removed at the user's request: too many edge cases that weren't floating islands (ledges, towers, overhangs). The Aether track is now unused. High Wind lowered from Y 124 to 112, as the user asked for slightly lower.
 - 2026-12-05: 0.6.6: an ordinary Chupacabra played Boss 1 whenever an altar-summoned Phosphorescent Chupacabra's bar was showing, because a mob matched any bar that contained its name. Lycanites syncs the variant and the "spawned as boss" bit to the client, so now a Lycanites mob only matches a bar if `isBoss()` or `isRareVariant()`; other mobs need the exact name unless `isNonBoss()` is false. (Altars set `forceBossHealthBar`, which isn't synced, but they also apply the rare variant, which is.)

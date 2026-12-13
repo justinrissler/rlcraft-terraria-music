@@ -15,7 +15,7 @@ public final class Settings {
     /** Music fades out while a jukebox record is playing within this many blocks. */
     public static double jukeboxRange = 64;
 
-    /** On the surface at or above this Y, play High Wind instead of day/night music (high hills and peaks; clouds are at 128). */
+    /** On the surface at or above this Y, play High Wind instead of day music (high hills and peaks; clouds are at 128). Night plays Night. */
     public static double highWindY = 112;
 
     /** At or above this Y, play Space Day / Space (Terraria's space layer). */

@@ -157,11 +157,13 @@ public final class SlotResolver {
                     ? new Decision("morning_rain", "raining here in the morning (time 23000-3000)" + plain + why)
                     : new Decision("rain", "raining here" + plain + why);
         }
-        if (c.y >= Settings.highWindY) {
-            return new Decision("high_wind", String.format("Y %d >= %d (high wind)", (int) c.y, (int) Settings.highWindY) + plain + why);
+        boolean high = c.y >= Settings.highWindY;
+        if (high && c.day) {
+            return new Decision("high_wind", String.format("Y %d >= %d (high wind), daytime", (int) c.y, (int) Settings.highWindY) + plain + why);
         }
+        String windNote = high ? String.format("; Y %d >= %d, but High Wind only plays by day", (int) c.y, (int) Settings.highWindY) : "";
         return new Decision(c.day ? "day" : "night", (c.day ? "daytime" : "nighttime")
-                + " (time " + c.timeOfDay + "), " + c.weatherName() + plain + why);
+                + " (time " + c.timeOfDay + "), " + c.weatherName() + plain + windNote + why);
     }
 
     /** Notes why an active event or blood moon isn't playing (they only play on the overworld surface). */
