@@ -55,7 +55,10 @@ tasks.register('deployToShare', Copy) {
     def jar = tasks.named('reobfJar').flatMap { it.archiveFile }
     dependsOn tasks.named('reobfJar')
     mustRunAfter tasks.named('test')
-    from(jar)
+    // Laid out like a profile, so the whole folder can be dropped into one
+    from(jar) {
+        into 'mods'
+    }
     // Music files come from the test instance; new and changed ones are copied with the jar
     from(instanceDirProp.map { new File(it.trim(), 'music') }) {
         include '*.ogg'
@@ -80,7 +83,7 @@ tasks.register('deployToShare', Copy) {
     doLast {
         // The new jar is in place: remove only older copies of this mod
         def current = jar.get().asFile.name
-        shareDir.get().listFiles()?.findAll { it.isFile() && it.name ==~ /terramusic-.*\.jar/ && it.name != current }?.each {
+        new File(shareDir.get(), 'mods').listFiles()?.findAll { it.isFile() && it.name ==~ /terramusic-.*\.jar/ && it.name != current }?.each {
             if (!it.delete()) {
                 logger.warn("Couldn't remove old ${it.name} from ${shareDir.get()}")
             }
