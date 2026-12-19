@@ -27,6 +27,8 @@ This builds the mod and copies the jar into `<instance_dir>/mods`, replacing any
 
 Music files are read from `<instance>/music/`.
 
+Every `build` and `deployToInstance` also copies the jar, and the `.ogg` files in `<instance_dir>/music`, into `share_dir` (set in `gradle.properties`), even if the game is running. `./gradlew deployToShare` does only that.
+
 ## Configuring
 
 `config/terramusic/terramusic.json` starts out nearly empty: put only what you want to change in it, and everything else comes from the defaults (listed in full in `terramusic.defaults.json`). Files from 0.6.0-0.6.2, which copied every default, are slimmed to your changes once, with the original kept as `terramusic.json.v1-backup`. Saving it reloads it in game within a couple of seconds, and `/terramusic reload` also works. Problems such as a misspelled slot name or broken JSON are shown in chat. A broken file keeps the previous settings.

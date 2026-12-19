@@ -43,3 +43,51 @@ tasks.register('deployToInstance', Copy) {
         logger.lifecycle("Deployed to ${modsDir.get()}")
     }
 }
+
+// Also put the new jar and the music files in share_dir, the folder to hand to friends. Runs after every
+// `build` and `deployToInstance`, even when the instance couldn't be updated because the game is running.
+def shareDirProp = providers.gradleProperty('share_dir')
+
+tasks.register('deployToShare', Copy) {
+    group = 'terramusic'
+    description = 'Copies the mod jar and the music files into share_dir, replacing older terramusic jars.'
+
+    def jar = tasks.named('reobfJar').flatMap { it.archiveFile }
+    dependsOn tasks.named('reobfJar')
+    mustRunAfter tasks.named('test')
+    from(jar)
+    // Music files come from the test instance; new and changed ones are copied with the jar
+    from(instanceDirProp.map { new File(it.trim(), 'music') }) {
+        include '*.ogg'
+        into 'music'
+    }
+
+    def shareDir = shareDirProp.map { new File(it.trim()) }
+    into(shareDir)
+
+    onlyIf {
+        if (!shareDirProp.isPresent() || shareDirProp.get().trim().isEmpty()) {
+            logger.warn('deployToShare skipped: share_dir is not set')
+            return false
+        }
+        if (!shareDir.get().absoluteFile.parentFile.isDirectory()) {
+            logger.warn("deployToShare skipped: ${shareDir.get().parent} does not exist")
+            return false
+        }
+        return true
+    }
+
+    doLast {
+        // The new jar is in place: remove only older copies of this mod
+        def current = jar.get().asFile.name
+        shareDir.get().listFiles()?.findAll { it.isFile() && it.name ==~ /terramusic-.*\.jar/ && it.name != current }?.each {
+            if (!it.delete()) {
+                logger.warn("Couldn't remove old ${it.name} from ${shareDir.get()}")
+            }
+        }
+        logger.lifecycle("Copied to ${shareDir.get()}")
+    }
+}
+
+tasks.named('deployToInstance') { finalizedBy 'deployToShare' }
+tasks.named('build') { finalizedBy 'deployToShare' }
