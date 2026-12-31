@@ -1,8 +1,10 @@
 package com.justinrissler.terramusic.client.structures;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.passive.EntityVillager;
+import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityMobSpawner;
@@ -33,6 +35,7 @@ public final class StructureScanner {
     static final int VILLAGER_RADIUS = 32;
 
     /** {@code quark:biome_cobblestone} variants: 0 brimstone, 1 permafrost, 2 cobbedstone. */
+    static final int PERMAFROST_META = 1;
     static final int COBBEDSTONE_META = 2;
 
     private enum Kind {
@@ -46,7 +49,7 @@ public final class StructureScanner {
         ScanResult r = new ScanResult();
         scanSpawners(world, center, r);
         scanBlocks(world, center, r);
-        if (!r.themes.isEmpty()) {
+        if (!r.themes.isEmpty() || r.permafrost > 0) {
             scanEnclosing(world, center, r);
         }
         scanVillagers(world, center, r);
@@ -58,35 +61,43 @@ public final class StructureScanner {
     static final int CEILING_HEIGHT = 12;
     private static final int[][] COLUMNS = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
-    /** Counts themed floors and ceilings around the player (see {@link ScanResult#enclosing}). */
+    /** Counts themed and icy floors and ceilings around the player (see {@link ScanResult#enclosing}). */
     private void scanEnclosing(World world, BlockPos c, ScanResult r) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int[] col : COLUMNS) {
             int x = c.getX() + col[0];
             int z = c.getZ() + col[1];
-            countTheme(firstSolid(world, pos, x, c.getY() - 1, z, -1, FLOOR_DEPTH), r);
-            countTheme(firstSolid(world, pos, x, c.getY() + 2, z, 1, CEILING_HEIGHT), r);
+            countEnclosing(firstSolid(world, pos, x, c.getY() - 1, z, -1, FLOOR_DEPTH), r);
+            countEnclosing(firstSolid(world, pos, x, c.getY() + 2, z, 1, CEILING_HEIGHT), r);
         }
     }
 
     /** The first block that blocks movement (so water, air, torches and plants are passed through), or null. */
-    private static Block firstSolid(World world, BlockPos.MutableBlockPos pos, int x, int y, int z, int dir, int max) {
+    private static IBlockState firstSolid(World world, BlockPos.MutableBlockPos pos, int x, int y, int z, int dir, int max) {
         for (int i = 0; i < max; i++, y += dir) {
             if (y < 0 || y > 255) {
                 return null;
             }
             pos.setPos(x, y, z);
-            net.minecraft.block.state.IBlockState state = world.getBlockState(pos);
+            IBlockState state = world.getBlockState(pos);
             if (state.getMaterial().blocksMovement()) {
-                return state.getBlock();
+                return state;
             }
         }
         return null;
     }
 
-    private void countTheme(Block block, ScanResult r) {
-        if (block != null && kindOf(block) == Kind.THEME) {
+    private void countEnclosing(IBlockState state, ScanResult r) {
+        if (state == null) {
+            return;
+        }
+        Block block = state.getBlock();
+        Kind kind = kindOf(block);
+        if (kind == Kind.THEME) {
             r.enclosing.merge(themeOf.get(block), 1, Integer::sum);
+        } else if (block == Blocks.PACKED_ICE
+                || (kind == Kind.BIOME_COBBLESTONE && block.getMetaFromState(state) == PERMAFROST_META)) {
+            r.enclosingIcy++;
         }
     }
 
@@ -133,16 +144,19 @@ public final class StructureScanner {
                         continue;
                     }
                     pos.setY(y);
-                    net.minecraft.block.state.IBlockState state = world.getBlockState(pos);
+                    IBlockState state = world.getBlockState(pos);
                     Block block = state.getBlock();
                     switch (kindOf(block)) {
                         case CRYSTAL:
                             r.crystals++;
                             break;
                         case BIOME_COBBLESTONE:
-                            // one block for brimstone, permafrost and cobbedstone; only cobbedstone counts
-                            if (block.getMetaFromState(state) == COBBEDSTONE_META) {
+                            // one block for brimstone, permafrost and cobbedstone; brimstone isn't used
+                            int variant = block.getMetaFromState(state);
+                            if (variant == COBBEDSTONE_META) {
                                 r.cobbedstone++;
+                            } else if (variant == PERMAFROST_META) {
+                                r.permafrost++;
                             }
                             break;
                         case NETHER_GROUND:

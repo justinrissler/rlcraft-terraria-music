@@ -148,6 +148,49 @@ class StructuresTest {
         assertEquals("end_megacity", StructureClassifier.classify(end, SlotResolver.END, false).slot);
     }
 
+    private static ScanResult permafrostCave() {
+        ScanResult r = new ScanResult();
+        r.permafrost = 190;
+        r.enclosingIcy = 9;
+        return r;
+    }
+
+    @Test
+    void permafrostCaves() {
+        assertEquals("ice_ug", StructureClassifier.classify(permafrostCave(), 0, true).slot);
+        assertNull(StructureClassifier.classify(permafrostCave(), 0, false), "not on the surface above one");
+
+        ScanResult beside = permafrostCave();
+        beside.enclosingIcy = 1;
+        assertNull(StructureClassifier.classify(beside, 0, true), "permafrost seen through the rock isn't inside");
+
+        ScanResult build = permafrostCave();
+        build.permafrost = 10;
+        assertNull(StructureClassifier.classify(build, 0, true), "a few blocks (a player's build) aren't a cave");
+
+        ScanResult dungeon = permafrostCave();
+        dungeon.spawners = 4;
+        assertEquals("dungeon", StructureClassifier.classify(dungeon, 0, true).slot, "dungeons come first");
+    }
+
+    @Test
+    void permafrostCaveUnderTaigaPlaysUndergroundIce() {
+        StructureTracker t = new StructureTracker();
+        // Under a town in singleplayer, the cave still wins
+        List<String> town = Collections.singletonList("RLCraft_SmallTown");
+        StructureClassifier.Match m = StructureClassifier.classify(permafrostCave(), 0, true);
+        t.update(0, 0, 30, 0, town, m, false);
+        t.update(0, 0, 30, 0, town, m, false);
+        GameContext c = surface();
+        c.biomeId = "minecraft:taiga";
+        c.underground = true;
+        assertEquals("underground", SlotResolver.resolve(c));
+        c.structureSlot = t.current();
+        assertEquals("ice_ug", SlotResolver.resolve(c));
+        c.bossSlot = "boss_golem";
+        assertEquals("boss_golem", SlotResolver.resolve(c));
+    }
+
     @Test
     void spiderNestWithSpawnersButNoWebs() {
         // the player has cleared the webs; the cobbedstone is still there
@@ -209,7 +252,7 @@ class StructuresTest {
 
     @Test
     void allStructureSlotsExist() {
-        for (String slot : Arrays.asList("dungeon", "aberrant", "lihzahrd", "gem_cave", "spider_cave",
+        for (String slot : Arrays.asList("dungeon", "aberrant", "lihzahrd", "gem_cave", "spider_cave", "ice_ug",
                 "nether_city", "end_megacity", "town_day", "town_night", "eerie")) {
             assertTrue(DefaultSlots.SLOTS.containsKey(slot), slot);
         }

@@ -28,6 +28,16 @@ public final class StructureClassifier {
      * the floor and walls cobbedstone, so even a small one gives a few dozen samples.
      */
     static final int COBBEDSTONE_MIN = 8;
+    /**
+     * Permafrost for an icy cave, ~250 blocks. Quark turns all the stone in the cave's area into it, so inside
+     * one the scan finds 60-2500 samples...
+     */
+    static final int PERMAFROST_MIN = 32;
+    /**
+     * ...but ordinary caves next to one see up to ~1350 through the rock, so the floor and ceiling have to be
+     * icy too (3 of 10: 97-99% of the places to stand in a real one, against 1-2% of those around it).
+     */
+    static final int ENCLOSED_ICY_MIN = 3;
     static final int DUNGEON_SPAWNERS_MIN = 3;
     static final int DUNGEON_BLOCKS_MIN = 16;
     static final int VILLAGERS_MIN = 2;
@@ -121,6 +131,12 @@ public final class StructureClassifier {
         // there after the player clears the webs, and nothing else generates it (mineshafts don't count).
         if (underground && r.cobbedstone >= COBBEDSTONE_MIN) {
             return new Match("spider_cave", r.cobbedstone + " cobbedstone samples (Quark spider nest)", false);
+        }
+        // Icy caves: Quark's permafrost caves. They're only blocks, under any cold biome (e.g. taiga, which isn't
+        // snowy), so the biome doesn't show them.
+        if (underground && r.permafrost >= PERMAFROST_MIN && r.enclosingIcy >= ENCLOSED_ICY_MIN) {
+            return new Match("ice_ug", "inside a Quark permafrost cave (" + r.permafrost + " permafrost samples, "
+                    + r.enclosingIcy + "/10 icy floor and ceiling)", false);
         }
         if (r.villagers >= VILLAGERS_MIN) {
             return new Match(StructureNames.TOWN, r.villagers + " villagers within " + StructureScanner.VILLAGER_RADIUS + " blocks", false);

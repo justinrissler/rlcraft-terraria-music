@@ -29,6 +29,10 @@ public final class ScanResult {
     public int crystals;
     /** Quark cobbedstone, which only generates in Quark's spider nests (30% of their floor and walls). */
     public int cobbedstone;
+    /** Quark permafrost, which fills Quark's icy caves (floor, walls, ceiling and the rock behind them). */
+    public int permafrost;
+    /** Permafrost or packed ice floors and ceilings right around the player, out of 10, like {@link #enclosing}. */
+    public int enclosingIcy;
     /** Netherrack, magma and Better Nether's nether grass (out of place on the overworld surface). */
     public int netherGround;
     /** Nether bricks (blocks, stairs, fences). */

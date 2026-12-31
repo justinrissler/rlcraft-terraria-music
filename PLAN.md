@@ -107,7 +107,7 @@ Built in 0.5.0. A scan runs about once a second:
 - **Block sample:** every other block on each axis in a box 16 out and 10 up/down (about 3,000 checks). Counts:
   - Lycanites dungeon blocks by theme (`<theme>stone*`, `<theme>crystal`)
   - `quark:crystal`
-  - Quark cobbedstone (`quark:biome_cobblestone` variant 2)
+  - Quark cobbedstone and permafrost (`quark:biome_cobblestone` variants 2 and 1)
   - Nether bricks
   - purpur / end stone bricks
   - mossy cobblestone / stone bricks
@@ -119,7 +119,8 @@ Built in 0.5.0. A scan runs about once a second:
   4. 3+ non-spider spawners, or 2+ with lots of dungeon blocks (or 3+ of any kind with lots of dungeon blocks) → Dungeon. The little one-spawner cobblestone rooms don't count.
   5. Quark crystals ≥ 4 → gem cave (Underground Hallow)
   6. Underground with cobbedstone ≥ 8 (~60 blocks) → spider cave (Underground Jungle). Only Quark's spider nests generate cobbedstone (30% of their floor and walls), and unlike cobwebs it stays when the player clears a path.
-  7. 2+ villagers → Town Day / Town Night
+  7. Underground with permafrost ≥ 32 and an icy (permafrost / packed ice) floor or ceiling around you, ≥ 3 of 10 → Underground Ice. Quark's permafrost caves are only blocks, under any cold biome, so plain taiga has them too.
+  8. 2+ villagers → Town Day / Town Night
 - **Singleplayer extra:** Recurrent Complex's own record of generated structures (name and bounding box) is read on the built-in server's thread. Names map by pattern (`StructureNames`): towns, Nether City, End MegaCity, Mayan temples → Lihzahrd, dungeons, towers, temples, cathedrals and spawner rooms. Loot rooms, decorations and trees are ignored. It works on existing worlds, and switches itself off on multiplayer servers.
 - **No flicker:** a new structure has to be seen 2 scans in a row, and the current one is kept until it's been missing for 3 scans.
 - **Remembered dungeons:** dungeon-like areas are kept for the session, per dimension, so breaking the spawners doesn't end the music while the dungeon's blocks are still around. They're forgotten when you leave the world.
@@ -130,7 +131,7 @@ Built in 0.5.0. A scan runs about once a second:
 1. **Boss**: a mapped mob you're fighting, else the Boss 1 fallback
 1b. **Intro**: first time in a brand-new world (under 2 minutes old) → The Journey Begins, once per world. It ends with the track, or when a boss takes over.
 2. **Event** (overworld surface): Lycanites mob events, then the blood moon (night only)
-3. **Structure** (any dimension): Nether City / End MegaCity / Lycanites theme, then Dungeon, then gem cave / spider cave
+3. **Structure** (any dimension): Nether City / End MegaCity / Lycanites theme, then Dungeon, then gem cave / spider cave / permafrost cave
 4. **Town**: Town Day / Town Night
 5. **Dimension defaults**: Nether → Underworld, End → Graveyard
 6. **Biome**: surface or underground variant, plus snow overrides, space height → Space
@@ -150,7 +151,7 @@ Menu: Title Screen / Alternate Title.
 | storm | thunderstorm on surface | Storm |
 | high_wind | very high altitude / mountain peaks, daytime only | High Wind |
 | space_day / space | Y ≥ 192 (day / night) | Space Day / Space |
-| ice / ice_ug | snowy biome or snowing / underground | Ice / Underground Ice |
+| ice / ice_ug | snowy biome or snowing / underground, or in a Quark permafrost cave under any biome | Ice / Underground Ice |
 | desert / desert_ug | desert & mesa / underground | Desert / Underground Desert |
 | sandstorm | "rain" while in a desert | Sandstorm |
 | jungle / jungle_night / jungle_ug | jungle biomes | Jungle / Jungle Night / Underground Jungle |
@@ -255,8 +256,9 @@ Built in 0.6.0. See the README's Configuring section for the full layout.
 
 ## Playtest checklist
 
-Recent changes (2026-11-29):
+Recent changes:
 
+- [ ] Permafrost caves play Underground Ice under any biome, and not from an ordinary cave next to one (0.6.10)
 - [ ] Lycanites dungeon music only once you're inside, not from a cave next to one (0.6.1)
 - [x] F3 "why" line (0.6.1)
 - [x] Dark Forest back to normal day/night music (0.6.2)
@@ -315,6 +317,7 @@ Original checklist:
 ## Decision log
 
 - 2026-11-15: Write a new mod instead of forking Musify or MusicEvents (see Background research).
+- 2026-12-31: 0.6.10: Quark's permafrost caves play Underground Ice (user's idea). They were ignored because only the biome name was checked, and Quark puts them under every cold biome, including plain taiga. Thresholds come from running the scan over real permafrost caves in the user's test world: the block count alone also matched ordinary caves next to one, so the floor and ceiling are checked as for Lycanites dungeons. Released through the players' updater from this version on, for everyone.
 - 2026-12-13: 0.6.9: High Wind only plays by day, at the user's request; on high ground at night the normal Night music plays (F3 notes that High Wind is day-only). The user confirmed 0.6.8 fixed the crash.
 - 2026-12-13: 0.6.8: crash fix. In the nether the game crashed on every join with NoClassDefFoundError elucent/albedo/lighting/Light: Lycanites' demon classes have a method that uses Albedo's Light class (an optional mod RLCraft doesn't ship), so Java can't list their methods, and BossDetector's getMethod only caught NoSuchMethodException. Now that falls back to looking the method up class by class up the hierarchy, skipping unreadable classes (Method.invoke still runs the mob's override). Each mob in boss detection is guarded (a misbehaving mob is skipped and logged once), and the client tick keeps the current music and logs if reading the game throws, so the music mod can't crash the game. The temporary bossBarFallback: false workaround in the user's config was undone.
 - 2026-12-12: 0.6.7: floating-island detection (Aether) removed at the user's request: too many edge cases that weren't floating islands (ledges, towers, overhangs). The Aether track is now unused. High Wind lowered from Y 124 to 112, as the user asked for slightly lower.

@@ -203,6 +203,7 @@ public final class StructureTracker {
                 return 3;
             case "gem_cave":
             case "spider_cave":
+            case "ice_ug":
                 return 2;
             case StructureNames.TOWN:
                 return 1;
